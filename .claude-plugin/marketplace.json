@@ -11,8 +11,8 @@
     {
       "name": "webrobot",
       "source": "./plugins/webrobot",
-      "description": "WebRobot platform for Claude Code — datasets, pipelines (Spark/Scrapy, ephemeral VMs), Agent Studio agents and teams, background runs and schedules, vertical apps, knowledge and analytics, through the authenticated WebRobot MCP",
-      "version": "0.3.2",
+      "description": "WebRobot platform for Claude Code — datasets, pipelines (Spark/Scrapy, ephemeral VMs), Agent Studio agents and teams, background runs and schedules, vertical apps, app hosting (preview), knowledge and analytics, through the authenticated WebRobot MCP",
+      "version": "0.4.0",
       "homepage": "https://webrobot.eu",
       "repository": "https://github.com/WebRobot-Ltd/claude-code-webrobot-skills",
       "license": "MIT"

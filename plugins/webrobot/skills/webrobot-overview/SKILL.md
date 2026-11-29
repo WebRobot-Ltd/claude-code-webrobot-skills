@@ -27,6 +27,7 @@ WebRobot turns data from any source — web pages, databases, files, APIs, docum
 - **Analytics** — an analyst agent produces reports over the organization's datasets; reports are saved and can be re-run.
 - **AI Agent Deploy** — a dedicated chat server deployed on the customer's own VMs, with a JavaScript embed for their website (and Telegram).
 - **Marketplace** — published agent profiles, pipelines and plugins that other organizations can install.
+- **App Hosting** (preview) — generic containers and Kubernetes apps on a dedicated cluster in the customer's Hetzner account, designed on a canvas or by an agent (`webrobot-app-hosting`). No big-data ETL; plans €19 (8 VMs) and €79 (20 VMs), not yet purchasable.
 - **Datasets** — uploaded inputs and job outputs, queryable with SQL and indexable for search (`webrobot-datasets`).
 
 ## Execution engines

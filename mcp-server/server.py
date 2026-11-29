@@ -449,6 +449,66 @@ def _register_full_tools(mcp: FastMCP, client) -> None:
         first for a dry-run. POSTs {yaml} to /webrobot/api/manifest/apply."""
         return await _post("/webrobot/api/manifest/apply", {"yaml": yaml})
 
+    # ── App Hosting ───────────────────────────────────────────────────────
+    # Generic app hosting lives in the console server (it is not part of the Jersey
+    # OpenAPI spec): these tools pass the call to its MCP endpoint with the CALLER's
+    # own credential. The MCP holds no key, and what may be done is decided there:
+    # never creating or deleting clusters, passwords, public ports or removals.
+    async def _hosting(tool: str, arguments: dict) -> dict:
+        try:
+            incoming = get_http_headers(include_all=True)
+        except Exception:
+            incoming = {}
+        headers = {"Content-Type": "application/json"}
+        if incoming.get("x-api-key"):
+            headers["X-API-Key"] = incoming["x-api-key"]
+        elif incoming.get("authorization"):
+            headers["Authorization"] = incoming["authorization"]
+        else:
+            return {"error": "UNAUTHORIZED", "detail": "send your WebRobot API key"}
+        base = os.environ.get("WEBROBOT_CONSOLE_URL", "https://www.webrobot.eu").rstrip("/")
+        message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+        async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=15.0)) as console:
+            r = await console.post(f"{base}/api/app-hosting/mcp", json=message, headers=headers)
+        try:
+            body = r.json()
+        except Exception:
+            return {"error": f"HTTP_{r.status_code}", "detail": r.text[:300]}
+        if r.status_code >= 300 or "result" not in body:
+            return {"error": f"HTTP_{r.status_code}", "detail": body.get("error", body)}
+        text = body["result"]["content"][0]["text"]
+        if body["result"].get("isError"):
+            return {"error": "HOSTING_ERROR", "detail": text}
+        return json.loads(text)
+
+    @mcp.tool(name="hostingDescribeSystem")
+    async def hosting_describe_system(preset: str | None = None, image: str | None = None,
+                                      domain: str | None = None) -> dict:
+        """App Hosting (preview, super_admin): the SystemArchitecture manifest schema,
+        plan limits and, with `preset` (laravel | nextjs | node-api), a ready-made
+        fragment for your `image` and `domain`. Read it before writing a manifest."""
+        args = {k: v for k, v in {"preset": preset, "image": image, "domain": domain}.items() if v}
+        return await _hosting("describe_system", args)
+
+    @mcp.tool(name="hostingValidateSystem")
+    async def hosting_validate_system(architecture: dict) -> dict:
+        """App Hosting: check a SystemArchitecture manifest (errors, warnings, values a
+        person must enter, domains). Changes nothing."""
+        return await _hosting("validate_system", {"architecture": architecture})
+
+    @mcp.tool(name="hostingClusterStatus")
+    async def hosting_cluster_status(credentialId: str, system: str) -> dict:
+        """App Hosting: state, VMs and pods of a system's cluster. `credentialId` is a
+        Hetzner cloud credential of yours, `system` is metadata.name of the manifest."""
+        return await _hosting("cluster_status", {"credentialId": str(credentialId), "system": system})
+
+    @mcp.tool(name="hostingPublishSystem")
+    async def hosting_publish_system(credentialId: str, architecture: dict) -> dict:
+        """App Hosting: apply a manifest to the system's EXISTING cluster. Ask the user
+        first. It cannot create or delete clusters, set passwords or registry logins,
+        open public ports or remove components (they come back as `obsolete`)."""
+        return await _hosting("publish_system", {"credentialId": str(credentialId), "architecture": architecture})
+
     @mcp.tool(name="executeJob_1")
     async def execute_job(projectId: str, jobId: str, engine: str | None = None,
                           camoufoxMode: str | None = None,
