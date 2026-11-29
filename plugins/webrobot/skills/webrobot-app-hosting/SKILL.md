@@ -11,7 +11,7 @@ A **system** is described by one `SystemArchitecture` manifest: components and w
 to Kubernetes and applies it to a k3s cluster **in the customer's Hetzner account** (BYOC). No Spark or big-data ETL
 here; for pipelines use `webrobot-pipeline`, for AI-agent web apps `webrobot-app-builder`.
 
-**Preview**: publishing is open to `super_admin` only. Plans: €19/month up to 8 VMs, €79/month up to 20 VMs (stable
+**Preview**: publishing is open to the platform super admin and to admins of enabled organizations only. Plans: €19/month up to 8 VMs, €79/month up to 20 VMs (stable
 base included); not yet purchasable. Hetzner bills the VMs and disks to the customer.
 
 ## Tools (on the `webrobot` MCP server)
