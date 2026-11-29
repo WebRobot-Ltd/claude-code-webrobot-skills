@@ -31,6 +31,7 @@ Check the connection with `/mcp` (the `webrobot` server should be connected), th
 | `webrobot-datasets` | Uploading, querying and exporting datasets |
 | `webrobot-agents` | Agent Studio agents and teams, background runs, schedules |
 | `webrobot-app-builder` | Vertical apps from a description to a live app |
+| `webrobot-app-hosting` | Host your own containers on a cluster in your Hetzner account (preview) |
 | `webrobot-admin` | Organizations, users, keys, plans (admins) |
 | `webrobot-cli` | The WebRobot command-line tool |
 | `webrobot-plugin-dev`, `webrobot-frontend-plugin-dev`, `webrobot-python-extension` | Extending the platform |

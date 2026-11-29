@@ -138,6 +138,7 @@ plugins/webrobot/                The plugin submitted to the Claude directory
   webrobot-datasets/            Datasets, upload, SQL
   webrobot-agents/              Agent Studio: agents, teams, background runs, schedules
   webrobot-app-builder/         Vertical apps: manifest, publish
+  webrobot-app-hosting/         Generic app hosting (preview)
   webrobot-pipeline/            Pipeline authoring skill
   webrobot-cli/                 CLI usage skill
   webrobot-admin/               Admin operations skill
