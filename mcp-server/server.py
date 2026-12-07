@@ -302,6 +302,11 @@ _FULL_OPAQUE_EXCLUDE = [
     # FineTuning (manifest kind): the generated names would be list_N/get_N/start_N/cancel_N, useless to an
     # agent. Replaced by fineTuningList/Status/Start/Cancel below.
     r"^/webrobot/api/fine-tuning(/.*)?$",
+    # LLM gateway: the broker itself (/llm-broker/v1) takes a broker token, not this key, so as a tool it only
+    # 401s; the management API gets typed tools (llmGateway*). POST /llm-gateway/token is left out on purpose:
+    # it returns a secret that must not pass through the model's context (mint it in the console or with curl).
+    r"^/webrobot/api/llm-broker(/.*)?$",
+    r"^/webrobot/api/llm-gateway(/.*)?$",
     # Job execute reads a raw Map<String,Object> -> opaque OpenAPI body, so FastMCP
     # serializes it per the (empty) schema and DROPS unknown fields like `engine`
     # (the engine selector never reaches Jersey -> always Spark). Replaced by a typed
@@ -657,6 +662,58 @@ def _register_full_tools(mcp: FastMCP, client) -> None:
         if r.status_code >= 400:
             return {"error": f"HTTP {r.status_code}", "detail": r.text[:600]}
         return r.json()
+
+    @mcp.tool(name="llmGatewayDeployments")
+    async def llm_gateway_deployments(organization_id: int | str | None = None) -> dict:
+        """Open-weight models the organization is serving on RunPod behind the OpenAI-compatible gateway:
+        model (the name clients put in `model`), baseModel (also served when the model is a LoRA adapter), gpu,
+        costPerHr, startedAt, stopsAt (hour cap), ready (vLLM answering; false while loading, typically 3-10 min).
+        `gateway` is the base_url for clients. GET /webrobot/api/llm-gateway/deployments."""
+        return await _get("/webrobot/api/llm-gateway/deployments", _org_params(organization_id))
+
+    @mcp.tool(name="llmGatewayServe")
+    async def llm_gateway_serve(model: str, gpu: str, hours: float = 1.0, adapter: str | None = None,
+                                name: str | None = None, gpu_count: int = 1, max_model_len: int = 16384,
+                                tool_call_parser: str | None = None, runpod_credential_id: int | None = None,
+                                organization_id: int | str | None = None) -> dict:
+        """Serves an open-weight model with vLLM on a RunPod GPU pod, reachable through the OpenAI-compatible
+        gateway (chat/completions with streaming and tool calls) until `hours`, then the pod deletes itself.
+        SPENDS MONEY: say the GPU's hourly price x hours and get the person's OK first.
+        model: Hugging Face id (e.g. Qwen/Qwen3-4B-Instruct-2507) or an s3a:// model folder of the org;
+        adapter: s3a:// LoRA adapter of a completed FineTuning (fineTuningStatus -> metrics.training.output),
+        served as `name` next to the base model; gpu: RunPod GPU type id (e.g. 'NVIDIA RTX A5000');
+        tool_call_parser: vLLM parser for tool calls (default hermes for Qwen, 'none' to disable).
+        Who pays: SaaS organizations in credits (refused if the balance does not cover the ceiling), BYOC ones
+        on their own RunPod key (runpod_credential_id required). POST /webrobot/api/llm-gateway/deployments."""
+        body = {"model": model, "runpodGpuType": gpu, "runpodHours": hours, "runpodGpuCount": gpu_count,
+                "maxModelLen": max_model_len}
+        if adapter: body["adapter"] = adapter
+        if name: body["name"] = name
+        if tool_call_parser: body["toolCallParser"] = tool_call_parser
+        if runpod_credential_id is not None: body["runpodCredentialId"] = runpod_credential_id
+        r = await client.post("/webrobot/api/llm-gateway/deployments", params=_org_params(organization_id), json=body)
+        if r.status_code >= 400:
+            return {"error": f"HTTP {r.status_code}", "detail": r.text[:600]}
+        return r.json()
+
+    @mcp.tool(name="llmGatewayStop")
+    async def llm_gateway_stop(execution_id: str, organization_id: int | str | None = None) -> dict:
+        """Stops a served model now (deletes its RunPod pod; the time used is charged to SaaS organizations).
+        DELETE /webrobot/api/llm-gateway/deployments/{executionId}."""
+        r = await client.delete(f"/webrobot/api/llm-gateway/deployments/{execution_id}", params=_org_params(organization_id))
+        if r.status_code >= 400:
+            return {"error": f"HTTP {r.status_code}", "detail": r.text[:600]}
+        return r.json()
+
+    @mcp.tool(name="llmGatewayUsage")
+    async def llm_gateway_usage(hours: int = 24, organization_id: int | str | None = None) -> dict:
+        """Tokens through the gateway in the last `hours`, per model and target ('serve' = own RunPod pod, or
+        the provider of the org's LLM credential), with requests and average latency, plus the serve pods' cost
+        (servePodCostUsd): the figures to compare an own pod with per-token pricing.
+        GET /webrobot/api/llm-gateway/usage."""
+        params = _org_params(organization_id)
+        params["hours"] = hours
+        return await _get("/webrobot/api/llm-gateway/usage", params)
 
     @mcp.tool(name="manifestValidate")
     async def manifest_validate(yaml: str) -> dict:
