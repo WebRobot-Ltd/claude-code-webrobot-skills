@@ -28,6 +28,7 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API; its tool
 | Upload input data (CSV) | `uploadDatasetJson` (`name`, `content` or `content_base64`, `dataset_type`) | JSON upload, returns `datasetId` |
 | Datasets | `getAllDatasets`, `getDataset`, `getDatasetFields` | `/webrobot/api/datasets/...` |
 | Run a job | `executeJob_1` (`projectId`, `jobId`, `engine`, BYOC flags, `options`) | `POST /webrobot/api/projects/id/{p}/jobs/{j}/execute` |
+| Fine-tunings (`kind: FineTuning`) | `fineTuningList`, `fineTuningStatus`, `fineTuningStart` (spends money: only after confirmation), `fineTuningCancel` | `/webrobot/api/fine-tuning[/{id}[/start\|/cancel]]` |
 | Wait / status | `waitForExecution` (`projectId`, `jobId`, `executionId`, `timeoutSec`, `logTail`), `getExecutionStatus_1`, `executionStatus` (`executionId`) | |
 | Logs | `getExecutionLogs_1` (`projectId`, `jobId`, `executionId`, `podType`, `tail`), `executionLogs` (`executionId`) | |
 | Output preview | `executionOutput` (`executionId`, `limit`) | |
@@ -160,7 +161,7 @@ output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 
 ## Manifest: the declarative envelope
 
-`manifestApply` takes ONE string `yaml` holding several documents separated by `---`. Documents are processed in dependency order regardless of file order: **Project → Dataset → AgenticProfile → Pipeline → Job**. Cross-document references use `ref:<name>` (numeric ids are also accepted). Re-applying is an upsert by name.
+`manifestApply` takes ONE string `yaml` holding several documents separated by `---`. Documents are processed in dependency order regardless of file order: **Project → Dataset → AgenticProfile → Pipeline → Job → FineTuning**. Cross-document references use `ref:<name>` (numeric ids are also accepted). Re-applying is an upsert by name.
 
 | kind | Required | Notes |
 |---|---|---|
@@ -169,6 +170,7 @@ output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 | `AgenticProfile` | `metadata.name`, `spec` | `spec` stored verbatim; see the agentic skills |
 | `Pipeline` | `metadata.name`, **`metadata.category`**, **`spec`** | `spec` holds `pipeline:` (and `sources:`, `match:`, `output:`, `python_extensions:`, `metadata:` for the engine); `metadata.category: ref:<name>` auto-creates the category; a number there is a CATEGORY id, not a project id; optional `metadata.agentic_profile` |
 | `Job` | `metadata.name`, **`metadata.project`**, **`spec.agent`** | `spec.agent: ref:<pipeline name>`; optional `spec.input.dataset: ref:<name>` or id, `spec.description`, `spec.enabled` |
+| `FineTuning` | `metadata.name`, `spec.data`, `spec.examples`, `spec.model.base` | LoRA/QLoRA of an open-weight model on the ETL output; applied AFTER Job; see "Fine-tuning manifest" below |
 
 Note the asymmetry: a Pipeline uses `metadata.category`, a Job uses `metadata.project`.
 
@@ -237,6 +239,44 @@ Step 3, run: `executeJob_1` with `{projectId, jobId}` (add `engine` if not Spark
 - It does NOT check argument shapes; that is your job via `getStage`, plus `wizardValidate_1` for a real sample run.
 - A Job that references a Project or Pipeline defined in the same manifest but not yet created reports "not found" in validate; that is expected and resolves at apply time.
 - `metadata.category: ref:<new name>` creates the category even during validate.
+
+### Fine-tuning manifest (`kind: FineTuning`)
+
+A higher-level document than Pipeline: Spark does NOT interpret it. Jersey stores it (table `fine_tuning_jobs`) and an orchestrator advances the chain **ETL → examples → training → evaluation** on RunPod pods. It can sit in the same manifest as the Project/Pipeline/Job it trains on (`data.job: ref:<job name>`).
+
+```yaml
+apiVersion: webrobot.eu/v1
+kind: FineTuning
+metadata:
+  name: book-genre-classifier
+  description: Genre of a book from its title and description
+spec:
+  data:
+    job: ref:books-job        # or a job id; alternative: dataset: <dataset id>
+    run: auto                 # auto = run the ETL only if it has no output yet | always | never
+  examples:                   # one training example per row; {column} placeholders must exist in the dataset
+    prompt: "Classify the genre of this book. Answer with the genre only.\nTitle: {title}\nDescription: {description}"
+    response: "{category}"    # OR teacher: {model, instruction, maxTokens, temperature} to have an LLM write the answers
+    validation: 0.1           # share held out for the evaluation
+    maxRows: 5000             # optional; system: optional system prompt
+  model:
+    base: Qwen/Qwen3-0.6B     # Hugging Face id of an open-weight model
+    method: lora              # lora | qlora | full
+    r: 16
+    alpha: 32
+    epochs: 3                 # optional learningRate, batchSize, maxExamples
+  compute:
+    engine: runpod
+    gpu: ["NVIDIA RTX A5000", "NVIDIA RTX 4000 Ada Generation", "NVIDIA RTX A4000"]   # tried in order when out of stock
+    hours: 0.5                # hard cap per pod; the cost ceiling is computed from it
+    # credential: <runpod cloud credential id>  (required for BYOC orgs; see "who pays")
+  evaluate: true              # base model vs adapter on the validation split (exact match, F1)
+```
+
+- `manifestValidate` returns the **cost ceiling** (`ceilingUsd`, and `ceilingCredits` for SaaS orgs), the payer and warnings (e.g. prompt columns missing from the dataset). Show it to the user before starting.
+- **Applying does not start anything.** Start with `fineTuningStart(id)` ONLY after the user confirms the spend; follow with `fineTuningStatus(id)` (status `etl` → `preparing` → `training` → `evaluating` → `completed`/`failed`; `metrics.training` has the loss, `metrics.evaluation` base vs adapter scores, `metrics.waitingForGpu` while no GPU is free). `fineTuningList`, `fineTuningCancel(id)`. A super admin passes `organization_id`.
+- **Who pays:** SaaS organizations (credit plan) run on the platform's RunPod account; pod time is metered and charged in credits with the platform mark-up, and the start is refused if the balance does not cover the ceiling. Other (BYOC) organizations pay RunPod directly: `compute.credential` (id of the org's RunPod cloud credential, see `getCloudCredentialsByProvider`) is then REQUIRED, otherwise the start fails.
+- The adapter lands in `s3a://sparklogs-data/job-outputs/org-<org>/models/<executionId>` (in `metrics.training`).
 
 ### Faster paths without a full manifest
 
