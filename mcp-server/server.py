@@ -299,6 +299,9 @@ _FULL_OPAQUE_EXCLUDE = [
     # chiamata partiva senza organizzazione e tornava 401. Con il corpo costruito qui sotto lo
     # strumento non dipende piu' da quanto lo spec sia aggiornato.
     r"^/webrobot/api/tenant/save-generated-pipeline$",
+    # FineTuning (manifest kind): the generated names would be list_N/get_N/start_N/cancel_N, useless to an
+    # agent. Replaced by fineTuningList/Status/Start/Cancel below.
+    r"^/webrobot/api/fine-tuning(/.*)?$",
     # Job execute reads a raw Map<String,Object> -> opaque OpenAPI body, so FastMCP
     # serializes it per the (empty) schema and DROPS unknown fields like `engine`
     # (the engine selector never reaches Jersey -> always Spark). Replaced by a typed
@@ -440,11 +443,27 @@ def _register_full_tools(mcp: FastMCP, client) -> None:
     @mcp.tool(name="manifestApply")
     async def manifest_apply(yaml: str) -> dict:
         """Apply a multi-document WebRobot manifest (the declarative way to create
-        Project / Pipeline / Job / Dataset). `yaml` is the full multi-doc YAML
+        Project / Pipeline / Job / Dataset / FineTuning). `yaml` is the full multi-doc YAML
         string (docs separated by `---`). Dependency-ordered tiers: Project (tier0)
         -> Dataset (tier1) -> Pipeline (tier2, metadata.project = category id, spec
         holds the pipeline stages + output) -> Job (tier3, spec.agent: ref:<name>,
-        spec.input.dataset: <id|ref>). Cross-doc refs via `ref:<name>`.
+        spec.input.dataset: <id|ref>) -> FineTuning (tier4). Cross-doc refs via `ref:<name>`.
+
+        kind: FineTuning — a LoRA/QLoRA/full fine-tuning of an open-weight model on the data of a Job or
+        dataset, run by the platform (never by Spark): examples -> training -> evaluation base vs adapter.
+          metadata: {name: lowercase-name, organization_id: "N" (super_admin only)}
+          spec:
+            data:     {job: ref:<Job name> | <job id>, run: auto|always|never}  or  {dataset: <id>}
+            examples: {prompt: "...{column}...", response: "{column}"  |  teacher: {model, instruction},
+                       validation: 0.1, maxRows, system}
+            model:    {base: Qwen/Qwen3-4B-Instruct-2507, method: lora|qlora|full, r: 16, alpha: 32, epochs: 3}
+            compute:  {engine: runpod, gpu: "NVIDIA RTX A5000" or a list tried in order, hours: 0.5 (per stage),
+                       credential: <RunPod credential id> — needed for BYOC subscriptions only; SaaS (credits)
+                       organizations run on the platform account and pay in credits}
+            evaluate: true
+        apply only REGISTERS it and returns {id, ceilingUsd, payer, ceilingCredits (SaaS)}: confirm the spend
+        with the person, then fineTuningStart(id).
+
         Returns {applied:[{kind,name,status,id...}], errors:[]}. Use manifestValidate
         first for a dry-run. POSTs {yaml} to /webrobot/api/manifest/apply."""
         return await _post("/webrobot/api/manifest/apply", {"yaml": yaml})
@@ -597,9 +616,53 @@ def _register_full_tools(mcp: FastMCP, client) -> None:
         from urllib.parse import quote
         return await _get(f"/webrobot/api/manifest/stages/{quote(n, safe='')}", {})
 
+    def _org_params(organization_id):
+        return {"organizationId": str(organization_id)} if organization_id not in (None, "") else {}
+
+    @mcp.tool(name="fineTuningList")
+    async def fine_tuning_list(organization_id: int | str | None = None, limit: int = 50) -> dict:
+        """The organization's FineTunings (manifest kind FineTuning), newest first: id, name, status
+        (pending | etl | preparing | training | evaluating | completed | failed | cancelled), statusMessage,
+        spec, metrics, adapter. `organization_id` only for super_admin. GET /webrobot/api/fine-tuning."""
+        params = _org_params(organization_id)
+        params["limit"] = limit
+        return await _get("/webrobot/api/fine-tuning", params)
+
+    @mcp.tool(name="fineTuningStatus")
+    async def fine_tuning_status(id: int | str, organization_id: int | str | None = None) -> dict:
+        """Where a FineTuning is: status + statusMessage, the current stage job, and metrics as the stages
+        finish — metrics.preparation {trainExamples, validationExamples, train, validation}, metrics.training
+        {lossBefore, lossAfter, output = adapter path}, metrics.evaluation.evaluation {base: {exactMatch, f1},
+        adapter: {exactMatch, f1}}. The platform advances it by itself every 30 s: poll this, do not restart it.
+        GET /webrobot/api/fine-tuning/{id}."""
+        return await _get(f"/webrobot/api/fine-tuning/{id}", _org_params(organization_id))
+
+    @mcp.tool(name="fineTuningStart")
+    async def fine_tuning_start(id: int | str, organization_id: int | str | None = None) -> dict:
+        """Starts a FineTuning applied with manifestApply: runs the ETL job when the data must be collected
+        (spec.data.run), then examples -> training -> evaluation on RunPod. SPENDS MONEY: only after the
+        person confirmed the cost ceiling returned by manifestApply (ceilingUsd / ceilingCredits). SaaS
+        organizations pay in credits and are refused when the balance does not cover the ceiling; BYOC ones
+        pay RunPod on their own key. POST /webrobot/api/fine-tuning/{id}/start."""
+        r = await client.post(f"/webrobot/api/fine-tuning/{id}/start", params=_org_params(organization_id), json={})
+        if r.status_code >= 400:
+            return {"error": f"HTTP {r.status_code}", "detail": r.text[:600]}
+        return r.json()
+
+    @mcp.tool(name="fineTuningCancel")
+    async def fine_tuning_cancel(id: int | str, organization_id: int | str | None = None) -> dict:
+        """Cancels a running FineTuning: deletes the current RunPod pod (the time used so far is charged to
+        SaaS organizations). An ETL already running is left to finish. POST /webrobot/api/fine-tuning/{id}/cancel."""
+        r = await client.post(f"/webrobot/api/fine-tuning/{id}/cancel", params=_org_params(organization_id), json={})
+        if r.status_code >= 400:
+            return {"error": f"HTTP {r.status_code}", "detail": r.text[:600]}
+        return r.json()
+
     @mcp.tool(name="manifestValidate")
     async def manifest_validate(yaml: str) -> dict:
-        """Dry-run a manifest YAML (no DB writes): parses + reports what would change.
+        """Dry-run a manifest YAML (no DB writes): parses + reports what would change. For a FineTuning it
+        checks the spec (columns of the dataset vs {placeholders}, model, method, GPU, who pays) and returns
+        the cost ceiling (ceilingUsd, and ceilingCredits for SaaS organizations).
         A `kind: Pipeline` document needs `metadata.category` (the agent category it is linked to,
         e.g. data_engineer) — without it validation fails with "Pipeline.metadata.category is required".
         NB cross-doc refs to not-yet-created entities (e.g. a Pipeline referencing a
