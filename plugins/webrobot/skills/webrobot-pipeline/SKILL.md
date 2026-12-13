@@ -398,10 +398,10 @@ pipeline:
       - actions:
           - action: "comment_thread_hydrate"       # confirm in listStages plugin_type=spark_action
             params: { max_plan_retries: 2, scroll_rounds: 10 }
-  - stage: comment_extractor
+  - stage: intelligentFlatSelect                  # segmentation prompt, extraction prompt, prefix
     args:
-      - "Identify each user comment block on this forum thread."
-      - "Extract: author username (field: author), comment text (field: text), post timestamp ISO-8601 (field: post_timestamp), permalink (field: post_url), post id (field: post_id)."
+      - "each user comment block on this forum thread"
+      - "author username as author, comment text as text, post timestamp ISO-8601 as post_timestamp, permalink as post_url, post id as post_id"
       - "c_"                                     # → c_text, c_author, ...
   - stage: sentiment_analyze
     args: ["c_text", "default", 4000]
@@ -410,7 +410,7 @@ pipeline:
 output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 ```
 
-When the catalog has a recipe with `detail_segment` for the forum, prefer the deterministic `flatSelect` form over `comment_extractor`.
+When the catalog has a recipe with `detail_segment` for the forum, prefer the deterministic `flatSelect` form over `intelligentFlatSelect`. (The old `comment_extractor` stage is no longer in the catalog.)
 
 ## Bookmakers / odds extraction
 
@@ -610,7 +610,7 @@ pipeline:
     args:
       - "Open the site, dismiss any cookie banner, search 'pikachu', wait for results, respond with done."
       - "https://scrapeme.live/shop/"
-    config: { timeout_sec: 180, cwd: ${WEBROBOT_ETL_DIR} }
+    config: { timeout_sec: 180, cwd: "${WEBROBOT_ETL_DIR}" }
   - stage: fetch
     args: ["$steel_session_ws_url"]
   - stage: intelligentFlatSelect
