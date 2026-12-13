@@ -76,6 +76,33 @@ the rest of this repository is supporting material.
 
 ---
 
+## Install in OpenClaw
+
+The same plugin installs in [OpenClaw](https://openclaw.ai) as a Claude bundle: the skills load as
+OpenClaw skills. From ClawHub:
+
+```
+openclaw plugins install @webrobot/webrobot
+```
+
+or straight from this repository:
+
+```
+openclaw plugins install webrobot --marketplace WebRobot-Ltd/claude-code-webrobot-skills
+```
+
+OpenClaw does not ask for the key, so connect the MCP server yourself, with the key in an
+environment variable of the Gateway (never in the config file):
+
+```
+export WEBROBOT_API_KEY=<key_id>:<secret>
+openclaw mcp set webrobot '{"url":"https://mcp-full.webrobot.eu/mcp","transport":"streamable-http","headers":{"X-API-Key":"${WEBROBOT_API_KEY}"},"connectionTimeoutMs":30000}'
+openclaw mcp probe webrobot
+```
+
+`probe` should list the WebRobot tools. The skills and the tools work with any model OpenClaw
+runs, including open-weight models served behind an OpenAI-compatible endpoint.
+
 ## Use the MCP server from any MCP client
 
 The hosted server is listed in the **official MCP Registry** as
