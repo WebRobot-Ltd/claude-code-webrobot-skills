@@ -55,7 +55,11 @@ A pipeline you emit gets replayed on a schedule, so it must stay lawful and with
 ## Use the source catalog: do NOT rediscover sources
 
 `catalogSources` has already resolved, per source: the URL, the **fetch method** (`wget` vs a real-browser `visit`), its `anti_bot` posture, whether a residential `proxy` is needed, and whether it is reachable now. Use `domain` to fetch the row of one site. When the request hands you a SOURCES list, or the catalog has rows for the topic:
-- Map **fetch_method → stage**: `wget` → `wget`/`fetch`; `browser` → `visit` (Camoufox renders JS and handles common public-page bot protection). Never put `wget` on a `browser` source: it returns an empty shell.
+- Map **fetch_method → stage** (Spark engine):
+  - `wget` → `wget`/`fetch`.
+  - `browser`, or a site not in the catalog → **`resilientFetch`** by default: plain HTTP first, the browser (Camoufox) only when that comes back blocked or empty (403/429, anti-bot challenge, JS-only shell). Many "browser" sites serve their listing pages server-rendered, and the browser is slower and can time out on heavy pages. Same for pagination and detail pages: `resilientExplore`, `resilientJoin`.
+  - Use `visit` directly only when the page must be driven (clicks, search box, load-more) or when `resilientFetch` was already shown to return an empty shell for that site.
+  - The lightweight engines (`scrapy`, `hybrid`) have no `resilient*` stages: there use `wget`, or `visit` for a `browser` source.
 - Prefer sources marked reachable; skip `anti_bot: login` for scraping (use their API); treat strongly blocked sources as out of scope unless a setup has been agreed with the client.
 - Discover from scratch only when neither a catalog row nor a SOURCES list exists.
 
@@ -87,6 +91,20 @@ The same pipeline YAML runs on different engines; only the stage set and runtime
 | `slurm` | HPC batch, only for orgs with HPC access configured | Slurm |
 
 Rule: scraping only → `scrapy`; small relational/Python analysis → `analytics`; small scrape+analyze → `hybrid`; big data / ML / LLM-heavy / many sources → Spark. `sql_query` and `python_extensions` run on `analytics`/`hybrid` too (DuckDB SQL; Spark and DuckDB SQL are both ANSI and largely interchangeable). Escalate to Spark when the data won't fit one worker's memory.
+
+**HPC (EuroHPC) runs: `engine: "slurm"`.** A Spark pipeline runs on the supercomputer inside an ephemeral Kubernetes started in the Slurm job, with the encrypted runtime and the plugins baked in. Prerequisite: an open HPC session for the credential (the user opens it with their OTP; without it the call returns `HPC_SESSION_REQUIRED`). The HPC parameters go **flat inside `options`, with these exact names** (other names are silently ignored and the run falls back to the defaults):
+
+| `options` key | Meaning | Default |
+|---|---|---|
+| `hpcCredentialId` | eurohpc cloud credential id (required) | — |
+| `hpcExecutors` | Spark executors in total | 16 |
+| `hpcExecutorCores` | cores per executor | 2 |
+| `hpcNodes` | nodes (1-8); executors are split evenly; > 1 = multi-node k8s | 1 |
+| `hpcTime` | Slurm time limit `HH:MM:SS` | `00:30:00` |
+| `hpcAccount` | Slurm account | — |
+| `hpcPartition` | Slurm partition | `cpu` |
+
+Example: `executeJob_1(projectId, jobId, engine: "slurm", options: {hpcCredentialId: 135, hpcExecutors: 50, hpcExecutorCores: 2, hpcNodes: 1, hpcTime: "02:00:00", hpcAccount: "<account>"})`. One CPU node holds up to ~56 executors (3 GB each): prefer `hpcNodes: 1` up to 50 executors. Multi-node links the nodes with a user-space VPN that can fail between some node pairs (the job then never gets its second node); use it only beyond one node's capacity. Expect 5-15 min before Spark starts (Slurm queue, k3s, image import). The job's input dataset reaches the driver as `INPUT_CSV_PATH` (auto `load_csv`, or `${INPUT_CSV_PATH}` in an explicit `load_csv`). On this encrypted runtime avoid `sql_query`; spread rows with `repartition N` (N ≈ 3 × executors × cores). Follow it with `getExecutionStatus_1` / `waitForExecution`; the output dataset is registered when the job ends.
 
 **BYOC / SaaS ephemeral VMs.** If the organization has `deployment_mode = byoc_soft` and a `byoc_soft_cloud_credential_id`, a Spark run goes automatically to **2 ephemeral Hetzner VMs** created for the run and destroyed afterwards; the caller passes no infra flags. Expect about **6 minutes of VM provisioning** before Spark starts: `executeJob_1` returns status `PROVISIONING`, which is not a hang. Lightweight engines (`scrapy`, `analytics`, `hybrid`, `temporal`, `slurm`) are not routed this way. For browser-heavy runs, `executeJob_1` also accepts per-run Camoufox VM flags: `camoufoxMode` (`IN_CLUSTER` | `EXTERNAL_VM`), `elasticBrowserVmCount`, `elasticBrowserCloudCredentialId`, `useEphemeralElasticBrowserVms`, `elasticBrowserVmLifecycle` (default `TEARDOWN_ALWAYS`; `KEEP`; `TEARDOWN_ON_JOB_SUCCESS`).
 
@@ -334,7 +352,16 @@ spec:
 
 The wrong mechanism silently returns only page 1.
 
-**A. URL-based**: `?page=N`, `?index=N`, `&start=N`, or a real `<a href>` "next". Pages are independently fetchable → `wgetExplore` / `visitExplore` (they follow the link's **absolute href**), or seed the page URLs and fetch in parallel (best on Spark).
+**A. URL-based**: `?page=N`, `?index=N`, `&start=N`, or a real `<a href>` "next". Pages are independently fetchable → **one source per site**: fetch the first page, then follow the next-page link with `wgetExplore` (catalog verdict `wget`), `resilientExplore` (browser or uncatalogued site, Spark: wget first, browser only if blocked) or `visitExplore`. `depth` N reads the first page **plus N more** (5 pages → depth 4); pass `maxLinks` 1 so only the single "next" link is followed:
+```yaml
+- stage: resilientFetch
+  args: ["https://shop.example/category"]
+- stage: resilientExplore
+  args: ["a[rel='next']", 4, 1]      # next-page selector, depth, maxLinks
+- stage: flatSelect
+  args: [".product", [ {selector: ..., method: ..., as: ...} ]]
+```
+Seed explicit page URLs only when the recipe's `pagination` gives the exact template (`url_template` with `{page}`); never guess the step of `?start=` / `?page=` (a wrong page size makes pages overlap or be skipped).
 
 **B. Click-based**: a `<button>` "Next", "Load more", or JS instant search with no followable href → **`visitPaginate`**:
 ```yaml
@@ -438,10 +465,10 @@ pipeline:
       - actions:
           - action: "comment_thread_hydrate"       # confirm in listStages plugin_type=spark_action
             params: { max_plan_retries: 2, scroll_rounds: 10 }
-  - stage: comment_extractor
+  - stage: intelligentFlatSelect                  # segmentation prompt, extraction prompt, prefix
     args:
-      - "Identify each user comment block on this forum thread."
-      - "Extract: author username (field: author), comment text (field: text), post timestamp ISO-8601 (field: post_timestamp), permalink (field: post_url), post id (field: post_id)."
+      - "each user comment block on this forum thread"
+      - "author username as author, comment text as text, post timestamp ISO-8601 as post_timestamp, permalink as post_url, post id as post_id"
       - "c_"                                     # → c_text, c_author, ...
   - stage: sentiment_analyze
     args: ["c_text", "default", 4000]
@@ -450,7 +477,7 @@ pipeline:
 output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 ```
 
-When the catalog has a recipe with `detail_segment` for the forum, prefer the deterministic `flatSelect` form over `comment_extractor`.
+When the catalog has a recipe with `detail_segment` for the forum, prefer the deterministic `flatSelect` form over `intelligentFlatSelect`. (The old `comment_extractor` stage is no longer in the catalog.)
 
 ## Bookmakers / odds extraction
 
@@ -480,6 +507,8 @@ When the catalog has a recipe with `detail_segment` for the forum, prefer the de
 ```
 
 ## Multi-source pipelines (`sources:` + `match:`)
+
+**Preferred form for any comparison or merge across several sources** (price comparison, catalogue vs competitors, listings from several portals): ONE pipeline with `sources:` + a common tail + `match:`. Do not run separate jobs and join their outputs afterwards, and do not hand-write `store`/`reset`/`union_with`: `sources:` desugars to exactly those.
 
 One YAML scrapes several sources: each `sources.<name>` is its own mini `pipeline:`; rows are tagged with a literal **`source`** column (the map key) and unioned; the top-level `pipeline:` runs on the union; `match:` desugars to a `sql_query GROUP BY`. **`sources:` is a MAP, not a list** (a list fails with `MismatchedInputException ... ["sources"]`). Use `match: key:` (NOT `on:`, which YAML 1.1 turns into a boolean).
 
@@ -511,6 +540,92 @@ Lessons:
 - `intelligentFlatSelect` extracts the attribute value when the inferred selector is a bare `[data-attr]`.
 - Analytics verticals combine on the `source` column instead of `match:` (e.g. `sentiment` then `avgSentimentByKey` with `["source", "sentiment_score"]`).
 - Known issue (as last observed): after the `sources:` union, `transformRow` LLM stages such as `sentiment` may read empty text and return neutral defaults. Workaround: run those stages **inside each source's `pipeline:`**, before the union.
+
+**`sql_query` goes only at the END of a pipeline** (the common tail, or the end of a source's own `pipeline:`), never before a stage that fetches (`fetch`/`wget`/`visit`/`resilient*`/`*Join`/`*Explore`/`paginate`). To run the SQL it turns the dataset into a Spark DataFrame and rebuilds fresh rows with only the selected columns: the fetched pages are dropped and its output columns are not visible to `$column` references, so a later `resilientFetch: ["$url"]` fetches nothing. To fetch a list of URLs, load them (`load_csv`) and fetch directly, filtering the file itself beforehand; `manifestValidate` rejects a sql_query placed before a fetch stage.
+
+**`match:` is a top-level block of the pipeline YAML, not a stage.** Do not look for it with `listStages`/`getStage`; write it next to `sources:` and `pipeline:` as above.
+
+### Recipe: compare a customer's catalogue with competitors (price intelligence)
+
+The customer's own products come from **their system** (an e-commerce MCP such as WooCommerce/Shopify,
+a file, a database) — never scrape the customer's own shop. Competitors come from the **source
+catalog**. Steps:
+
+1. Read the catalogue from the customer's system (e.g. the shop MCP's `list_products`).
+2. Load it into WebRobot as a dataset: `uploadDatasetJson(name="my_catalogue", filename="catalogue.csv",
+   dataset_type="input", content="sku,name,price\n...")` → `filePath` (an `s3a://…/catalogue.csv`).
+3. `catalogSources(domain=...)` for each competitor: build each competitor source from its `selectors`
+   recipe (segment + fields); fetch with `wget` when the recipe says `wget`, otherwise `resilientFetch` (Spark).
+   Point it at the **category/listing page** the user
+   names (robots.txt usually forbids the internal search pages); more pages: one source per site with
+   the explore stage that follows the next-page link (see Pagination), not one source per page.
+4. One multi-source pipeline: the catalogue dataset is just another source (`load_csv`), a common
+   `sql_query` tail derives the same normalized key on every source (distinctive words only: lowercase,
+   letters only, drop the category's generic words, plus the field that must be equal such as the vintage),
+   and `match:` builds the comparison
+   table (one row per key with the offers of every source).
+   The match key decides everything: the same product is written differently on every shop
+   ("Barolo DOCG 2022 Prunotto 0,75 ℓ", "Barolo Prunotto", "Barolo DOCG 2022 Prunotto"). Removing only
+   spaces and punctuation is NOT enough (digits and "ℓ" stay → "prunotto075ℓ" never meets "prunotto").
+   Every source (the catalogue too) must end with the same text columns `name`, `url`, `price`. Then use this
+   tail (Spark SQL; adapt the generic words to the category; DISTINCT drops the same page read twice):
+   ```sql
+   SELECT source, name, url, price_eur, vintage,
+          concat(regexp_replace(
+                   regexp_replace(translate(lower(name), 'àáâäèéêëìíîïòóôöùúûü', 'aaaaeeeeiiiioooouuuu'),
+                                  '\\b(barolo|docg|doc|riserva|anni|anno|magnum|cassetta|legno|cl|ml|lt|l)\\b', ' '),
+                   '[^a-z]+', ''),
+                 '|', coalesce(vintage, '')) AS match_key
+   FROM (SELECT DISTINCT source, name, url,
+                CAST(regexp_replace(CASE WHEN price LIKE '%,%' THEN replace(replace(price, '.', ''), ',', '.') ELSE price END,
+                                    '[^0-9.]', '') AS DOUBLE) AS price_eur,
+                coalesce(nullif(regexp_extract(name, '(19|20)[0-9]{2}', 0), ''),
+                         nullif(regexp_extract(url, '(19|20)[0-9]{2}', 0), '')) AS vintage
+         FROM df)
+   ```
+   Then `match: { key: match_key, collect: [source, name, price_eur, vintage, url], min_sources: 2 }`.
+   Before running, check that two sample names from DIFFERENT sources give the same key. Tested on Spark
+   2026-11-20: catalogue + vino.com + callmewine Barolo → 8 groups, every catalogue wine found on vino.com.
+   The platform adds the `source` column (the source's name) to every row: never write `'x' AS source`
+   inside a source's pipeline — a second `source` column makes the tail fail with AMBIGUOUS_REFERENCE.
+5. Run it with `engine: hybrid` (small job, fast; its tail SQL is DuckDB) or Spark for large catalogues
+   (tail SQL is Spark SQL), then read the table with `queryDatasetByTask`.
+
+```yaml
+sources:
+  catalogue:
+    pipeline:
+      - { stage: load_csv, args: [{ path: "<filePath from uploadDatasetJson>", header: "true" }] }
+  vino:
+    pipeline:
+      - { stage: fetch, args: ["https://www.vino.com/denominazione/barolo"] }
+      - { stage: flatSelect, args: [".ias-item", [ {selector: ".titolo-subtitle-cantina", method: text, as: name},
+                                                   {selector: ".price-box", method: text, as: price},
+                                                   {selector: "a[href*=dettaglio]", method: "attr:href", as: url} ]] }
+  # … one source per competitor page, built the same way from its catalog recipe
+pipeline:
+  - stage: sql_query      # same key on every source: the wine's name without generic words, year, spaces, punctuation
+    args:
+      - "SELECT *, regexp_extract(name, '(19|20)[0-9]{2}', 0) AS vintage,
+         translate(regexp_replace(replace(replace(replace(lower(name), 'barolo', ''), 'docg', ''), 'riserva', ''),
+                   '(19|20)[0-9]{2}', ''), ' .,-''’\"', '') AS wine_key
+         FROM df"
+match: { key: wine_key, collect: [source, name, vintage, price, url], min_sources: 2 }
+output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
+```
+
+- Write the tail so it means the same on both engines (hybrid runs it in DuckDB, Spark in Spark SQL):
+  `replace()` and `translate()` change every occurrence in both, while `regexp_replace` replaces ALL
+  matches in Spark but only the FIRST in DuckDB (and DuckDB's `'g'` flag is a NULL position in Spark) —
+  use it only where the pattern occurs once (e.g. the year).
+- Parse prices so both `1.234,50 €` and `€1234.50` work (comma present → drop dots, comma becomes dot).
+- Keep fields one source lacks (a vintage the shop doesn't print) as columns to compare, not in the key.
+- **Keep the `source` column in every tail `SELECT`** (`SELECT *, …` or `SELECT source, …`): `match:` counts the
+  shops by it. Using it only inside a function (`regexp_replace(source, …) AS shop`) still drops it.
+- On the hybrid engine `match: { by: [name], min_sources: 2 }` matches by text similarity instead of an
+  exact key (CPU, no LLM) — useful when names are spelled differently across shops.
+- Then compare in the table, propose changes, and write prices back only through the customer's system
+  (e.g. the shop MCP's `update_price`) after the user approves.
 
 ## LLM-driven e-commerce flow: fetch + auto_internal_search → intelligentExplore → intelligentJoin → iextract
 
@@ -562,7 +677,7 @@ pipeline:
     args:
       - "Open the site, dismiss any cookie banner, search 'pikachu', wait for results, respond with done."
       - "https://scrapeme.live/shop/"
-    config: { timeout_sec: 180, cwd: ${WEBROBOT_ETL_DIR} }
+    config: { timeout_sec: 180, cwd: "${WEBROBOT_ETL_DIR}" }
   - stage: fetch
     args: ["$steel_session_ws_url"]
   - stage: intelligentFlatSelect
