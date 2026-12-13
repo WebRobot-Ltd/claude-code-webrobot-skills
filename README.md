@@ -76,6 +76,83 @@ the rest of this repository is supporting material.
 
 ---
 
+## Use the MCP server from any MCP client
+
+The hosted server is listed in the **official MCP Registry** as
+[`eu.webrobot/webrobot`](https://registry.modelcontextprotocol.io/v0.1/servers?search=eu.webrobot/webrobot).
+It is a remote **streamable HTTP** server; every call needs your WebRobot API key in the
+`X-API-Key` header.
+
+| | |
+| --- | --- |
+| URL | `https://mcp-full.webrobot.eu/mcp` |
+| Transport | streamable HTTP |
+| Auth header | `X-API-Key: <key_id>:<secret>` |
+| Get a key | [www.webrobot.eu/dashboard/api](https://www.webrobot.eu/dashboard/api) → **Request New API Key** (access is by invitation during launch: [request it here](https://www.webrobot.eu/register)) |
+
+**What you can ask once it is connected** — in plain words, the agent picks the tools:
+
+- *"Collect every product and price from these three shops each morning and tell me who undercuts me."*
+- *"Load this CSV, then show the ten customers whose orders dropped most since last quarter."*
+- *"Build an agent that reads our contracts and answers with the page it found the answer on."*
+- *"Run the pipeline I saved yesterday and show me the first 20 rows."*
+
+**Claude Code** (without the plugin):
+
+```bash
+claude mcp add --transport http webrobot https://mcp-full.webrobot.eu/mcp \
+  --header "X-API-Key: <key_id>:<secret>"
+```
+
+**Cursor** (`~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "webrobot": {
+      "url": "https://mcp-full.webrobot.eu/mcp",
+      "headers": { "X-API-Key": "<key_id>:<secret>" }
+    }
+  }
+}
+```
+
+**VS Code** (`.vscode/mcp.json`, the key is asked once and stored as a secret):
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "webrobot-key", "description": "WebRobot API key (key_id:secret)", "password": true }
+  ],
+  "servers": {
+    "webrobot": {
+      "type": "http",
+      "url": "https://mcp-full.webrobot.eu/mcp",
+      "headers": { "X-API-Key": "${input:webrobot-key}" }
+    }
+  }
+}
+```
+
+**Clients that only speak stdio** (e.g. older desktop apps) can bridge with `mcp-remote`:
+
+```json
+{
+  "mcpServers": {
+    "webrobot": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://mcp-full.webrobot.eu/mcp", "--header", "X-API-Key:${WEBROBOT_API_KEY}"],
+      "env": { "WEBROBOT_API_KEY": "<key_id>:<secret>" }
+    }
+  }
+}
+```
+
+Everything the key does is scoped to the key's organization and role. Pricing starts at
+€9/month — see [www.webrobot.eu/pricing](https://www.webrobot.eu/pricing).
+
+---
+
 ## Skills
 
 | Slash command | What it covers |
