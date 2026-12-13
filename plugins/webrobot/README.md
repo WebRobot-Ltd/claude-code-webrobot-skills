@@ -1,30 +1,21 @@
-# WebRobot for Claude Code
+# WebRobot AI Lab — plugin for OpenClaw and Claude Code
 
-Drive the [WebRobot](https://webrobot.eu) data and agent platform from Claude Code: build and run
-data pipelines (web, files, databases, open-data APIs) on Spark or Scrapy, on the shared cluster or
-on ephemeral VMs; query the datasets they produce; design, run and schedule Agent Studio agents and
-teams; publish vertical apps; and work with knowledge bases and analytics reports.
+Drive the [WebRobot](https://webrobot.eu) data and agent platform from your AI agent: build and run
+data pipelines (web, files, databases, open-data APIs) on Spark or Scrapy, on the shared cluster, on
+ephemeral VMs or on EuroHPC; query the datasets they produce; design, run and schedule agents and
+teams; publish vertical apps; fine-tune open-weight models; and work with knowledge bases and
+analytics reports.
 
-## Install
-
-```
-/plugin marketplace add WebRobot-Ltd/claude-code-webrobot-skills
-/plugin install webrobot@webrobot
-```
-
-Claude Code asks for your **WebRobot API key** when the plugin is enabled. Create one in the
-WebRobot console under **Developer → API → Request New API Key** and paste it as `key_id:secret`.
-The key is stored as a secret and sent only to the WebRobot MCP server
-(`https://mcp-full.webrobot.eu/mcp`). Everything it does stays inside the key's organization and
-is limited by its role.
-
-Check the connection with `/mcp` (the `webrobot` server should be connected), then ask Claude
-"who am I on WebRobot?" — the `webrobot-setup` skill verifies the key and your organization.
+The plugin is a set of skills plus the hosted WebRobot MCP server (`https://mcp-full.webrobot.eu/mcp`,
+listed in the official MCP Registry as `eu.webrobot/webrobot`). It works with any model the agent
+runs, including open-weight models behind an OpenAI-compatible endpoint. You need a WebRobot API key
+(`key_id:secret`): create one in the WebRobot console under **Developer → API → Request New API Key**.
+Everything the key does stays inside its organization and is limited by its role.
 
 ## Install in OpenClaw
 
-The same plugin installs in [OpenClaw](https://openclaw.ai) as a Claude bundle: the skills load as
-OpenClaw skills. From ClawHub:
+The plugin installs in [OpenClaw](https://openclaw.ai) as a bundle: the skills load as OpenClaw
+skills. From ClawHub:
 
 ```
 openclaw plugins install @webrobot/webrobot
@@ -47,6 +38,22 @@ openclaw mcp probe webrobot
 
 `probe` should list the WebRobot tools. The skills and the tools work with any model OpenClaw
 runs, including open-weight models served behind an OpenAI-compatible endpoint.
+
+## Install in Claude Code
+
+```
+/plugin marketplace add WebRobot-Ltd/claude-code-webrobot-skills
+/plugin install webrobot@webrobot
+```
+
+Claude Code asks for your **WebRobot API key** when the plugin is enabled. Create one in the
+WebRobot console under **Developer → API → Request New API Key** and paste it as `key_id:secret`.
+The key is stored as a secret and sent only to the WebRobot MCP server
+(`https://mcp-full.webrobot.eu/mcp`). Everything it does stays inside the key's organization and
+is limited by its role.
+
+Check the connection with `/mcp` (the `webrobot` server should be connected), then ask Claude
+"who am I on WebRobot?" — the `webrobot-setup` skill verifies the key and your organization.
 
 ## Skills
 
