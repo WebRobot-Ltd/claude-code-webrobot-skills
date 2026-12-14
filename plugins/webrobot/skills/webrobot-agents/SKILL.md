@@ -37,7 +37,7 @@ Ray job and stores the outputs of every node.
       "model": "claude-sonnet-5-5",        // agent_sdk/autogen: model; crewai uses "llm_default" (LiteLLM id, e.g. "anthropic/claude-sonnet-5-5")
       "system_prompt": "...",
       "goal_template": "{goal}",           // optional; default "{goal}". Placeholders = the node's inputs
-      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp.webrobot.eu/mcp", "allow": "all" } ],
+      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp-full.webrobot.eu/mcp", "allow": "all" } ],
       "max_turns": 8, "max_budget_usd": 0.5,
       "permission_mode": "bypassPermissions",          // '' | default | acceptEdits | bypassPermissions
       "disallowed_tools": ["Bash", "Write", "Edit"],
@@ -178,7 +178,7 @@ Reception triages the request; both specialists receive reception's text as `{re
     {
       "id": "prices", "engine": "agent_sdk", "model": "claude-sonnet-5-5", "max_turns": 6, "max_budget_usd": 0.3,
       "permission_mode": "bypassPermissions", "disallowed_tools": ["Bash", "Read", "Write", "Edit", "WebFetch", "WebSearch"],
-      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp.webrobot.eu/mcp", "allow": "all" } ],
+      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp-full.webrobot.eu/mcp", "allow": "all" } ],
       "goal_template": "Reception brief:\n{reception}\n\nHandle only the PRICES part.",
       "system_prompt": "You answer price questions ONLY from the clinic's price list in the knowledge base: call ragQuery once with the question. Quote prices exactly as found, with the package name. If PRICES is 'none' answer 'No price question.'. If the knowledge base has no answer, say so; never invent a price."
     }
@@ -207,7 +207,7 @@ Steps:
     {
       "id": "reporter", "engine": "agent_sdk", "model": "claude-sonnet-5-5", "max_turns": 10, "max_budget_usd": 0.5,
       "permission_mode": "bypassPermissions", "disallowed_tools": ["Bash", "Read", "Write", "Edit"],
-      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp.webrobot.eu/mcp", "allow": "all" } ],
+      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp-full.webrobot.eu/mcp", "allow": "all" } ],
       "goal_template": "{goal}",
       "system_prompt": "You write the clinic's weekly report in Markdown: # Week of <date>, ## Highlights, ## Numbers (a small table), ## Next week. Use ragQuery on the knowledge base for policies and targets; use only figures you retrieved. Under 400 words."
     }

@@ -2,7 +2,10 @@
   "mcpServers": {
     "webrobot": {
       "type": "http",
-      "url": "https://mcp.webrobot.eu/mcp"
+      "url": "https://mcp-full.webrobot.eu/mcp",
+      "headers": {
+        "X-API-Key": "${WEBROBOT_API_KEY}"
+      }
     }
   }
 }
