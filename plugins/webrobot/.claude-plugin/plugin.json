@@ -1,7 +1,7 @@
 {
   "name": "webrobot",
-  "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps and app hosting (preview), through the authenticated WebRobot MCP",
-  "version": "0.5.0",
+  "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps, app hosting (preview) and BYOC run settings, through the authenticated WebRobot MCP",
+  "version": "0.5.1",
   "author": {
     "name": "WebRobot Ltd",
     "email": "support@webrobot.eu",

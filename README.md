@@ -10,7 +10,7 @@
 
 </div>
 
-> **WebRobot is "ETL for AI Agents"** — a Spark-native, EU data platform that AI agents
+> **WebRobot is "ETL for AI Agents"** — a **Spark-native**, **EU-sovereign (BYOC)** data platform that AI agents
 > operate end to end: *from a URL to an insight in a conversation.* This plugin is the
 > front door from Claude Code.
 
@@ -18,7 +18,7 @@ It bundles:
 
 - **9 skills** covering setup, pipelines, datasets and SQL, agents (profiles, runs,
   schedules, triggers), fine-tuning and serving open-weight models, vertical apps,
-  app hosting (preview) and inline Python transforms.
+  app hosting (preview), inline Python transforms and BYOC run settings.
 - The hosted **WebRobot MCP server** `https://mcp-data.webrobot.eu/mcp`, which exposes
   the WebRobot API as typed tools Claude calls directly.
 

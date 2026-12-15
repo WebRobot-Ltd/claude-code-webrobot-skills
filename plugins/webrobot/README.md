@@ -3,7 +3,8 @@
 Drive the [WebRobot](https://webrobot.eu) data and agent platform from Claude: build and run data
 pipelines over public web pages, files and open-data APIs; query the datasets they produce; design,
 run and schedule agents that work on those datasets; fine-tune open-weight models on your data and
-serve them; publish vertical apps; and host your own containers (preview).
+serve them; publish vertical apps; host your own containers (preview); and run it all on
+WebRobot's cloud or on your own (BYOC).
 
 The plugin is a set of skills plus the hosted WebRobot MCP server `https://mcp-data.webrobot.eu/mcp`.
 You need a WebRobot API key (`key_id:secret`): create one in the WebRobot console under

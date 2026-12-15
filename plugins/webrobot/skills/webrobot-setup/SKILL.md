@@ -128,7 +128,17 @@ Agent profiles may list only MCP servers on `*.webrobot.eu`.
 
 A report row is the archive of an analysis; the analysis itself is an agent run (`agentRun`), whose execution id you can store in the report.
 
-**Not available in this plugin:** API keys, organizations and users, billing and credits, cloud credentials, knowledge/RAG indexes, external MCP servers and browser sessions are managed in the WebRobot console (https://www.webrobot.eu).
+### BYOC: run on your own cloud
+| Task | Tool |
+|---|---|
+| How the organization runs (SaaS or BYOC), run preferences, dedicated cluster | `byocStatus` |
+| Choose the cloud account and machines for runs | `byocSetRunPreferences` (`cloud_credential_id`, `vm_count`, `vm_lifecycle`): the three are saved together, so read `byocStatus` first and pass all three; confirm with the user (machines are billed by their provider) |
+| Saved cloud credentials (names only, never secrets) | `getAllCloudCredentials` (`provider`), `getCloudCredentialsByProvider` (`provider`) |
+| Dedicated clusters (read) | `mine_1`, `list_6` (`status`, `license`), `get_1` (`id`), `listNodes` (`id`), `listNetworkNodes` (`id`) |
+
+With BYOC on, `executeJob` needs nothing extra: the run machines are created in the organization's cloud account and removed at the end; expect a few minutes of provisioning before the job starts.
+
+**Not available in this plugin:** API keys, organizations and users, billing and credits, creating or editing cloud credentials (secrets are entered in the console only), knowledge/RAG indexes, external MCP servers and browser sessions are managed in the WebRobot console (https://www.webrobot.eu).
 
 ## 3. End-to-end: a CSV in, a pipeline run, results out
 

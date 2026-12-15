@@ -1,6 +1,6 @@
 ---
 name: "webrobot-overview"
-description: "Overview of the WebRobot platform — what it is, Pipeline Designer, Agent Studio, App Builder, fine-tuning and model serving, app hosting, datasets and analytics, delivery modes and pricing. Use when the user asks WHAT WebRobot is, how it differs from other tools, which plan fits, or how the pieces fit together. Hands-on tasks go to the dedicated skills."
+description: "Overview of the WebRobot platform — what it is, Pipeline Designer, Agent Studio, App Builder, fine-tuning and model serving, app hosting, datasets and analytics, delivery modes (SaaS vs BYOC) and pricing. Use when the user asks WHAT WebRobot is, how it differs from other tools, which plan fits, or how the pieces fit together. Hands-on tasks go to the dedicated skills."
 argument-hint: "[topic, e.g. \"pricing\", \"Agent Studio\", \"fine-tuning\", \"vs Apify\"]"
 user-invocable: true
 ---
@@ -26,7 +26,7 @@ WebRobot turns data from public web pages, files, databases and open-data APIs i
 | **Analytics** | Saved analysis reports over the organization's datasets; sentiment views over collected text. | `webrobot-setup` (tool map) |
 | **Python extensions** | Custom row or dataframe logic inside a pipeline, without writing Scala. | `webrobot-python-extension` |
 
-Organizations, users, API keys, billing, cloud credentials and knowledge bases are managed in the WebRobot console (https://www.webrobot.eu), not through this plugin.
+Organizations, users, API keys, billing, cloud-credential secrets and knowledge bases are managed in the WebRobot console (https://www.webrobot.eu), not through this plugin.
 
 ## How it runs
 
@@ -39,17 +39,19 @@ Organizations, users, API keys, billing, cloud credentials and knowledge bases a
 | Mode | What it means |
 |------|---------------|
 | **SaaS** | WebRobot runs everything on its cloud. Monthly base plus prepaid, metered credits for the compute, storage and AI a run actually uses. |
-| **Your own cloud** | Run machines are created in the customer's own cloud account and destroyed when the run ends; the customer pays the provider directly and WebRobot adds no mark-up on compute. Data stays in the customer's infrastructure. |
-| **Dedicated cluster** | For enterprises and institutions, after security checks. |
+| **BYOC** (your own cloud) | Run machines are created in the customer's own cloud account and destroyed when the run ends; the customer pays the provider directly and WebRobot adds no mark-up on compute. Data stays in the customer's infrastructure. |
+| **BYOC Hard / dedicated cluster** | A dedicated cluster on the customer's servers, for enterprises and institutions, after security checks. |
+
+BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the customer's side. Check or set the mode's run preferences with `byocStatus` / `byocSetRunPreferences` (`webrobot-setup`).
 
 ## Pricing (self-serve, per month)
 
 | Plan | Price | Highlights |
 |------|-------|-----------|
 | **Starter** | €9 | Lightweight engine, scheduled web monitors, a conversational agent for site and Telegram grounded on the customer's documents. |
-| **Growth** | €99 | Any source on distributed Spark, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, email support. |
-| **Pro** | €299 | More capacity, multi-agent teams, Python extensions and plugins, business-hours support. |
-| **Dedicated cluster** | On request | No public price. |
+| **Growth** (SaaS or BYOC) | €99 | Any source on distributed Spark, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, email support. |
+| **Pro** (SaaS or BYOC) | €299 | More capacity, multi-agent teams, Python extensions and plugins, business-hours support. |
+| **BYOC Hard / dedicated cluster** | On request | No public price. |
 
 SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
 
