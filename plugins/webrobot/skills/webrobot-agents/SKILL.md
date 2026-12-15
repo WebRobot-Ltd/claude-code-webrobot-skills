@@ -23,7 +23,7 @@ the organization and the role.
 `agentProfileCreate`, `agentProfileUpdate`, `agentProfileDraftPut`, `agentRun`, `agentSchedule` and `AgenticProfile`
 documents in `manifestApply` return `{"error": "SPEC_REFUSED", "detail": [...]}` when the spec:
 
-- lists in `mcp_servers` a server whose URL is not on `*.webrobot.eu`;
+- lists in `mcp_servers` a server other than `https://mcp-data.webrobot.eu/mcp` or one of your own apps on `*.webrobot.eu` (other WebRobot endpoints and browser MCP servers are refused);
 - lists a local (stdio / `command`) MCP server;
 - turns permission prompts off through `permission_mode` (not allowed).
 
@@ -169,7 +169,7 @@ Two ways to start an agent when data is ready:
 
 | Symptom | Cause / fix |
 |---|---|
-| `SPEC_REFUSED` | an MCP server outside `*.webrobot.eu`, a local MCP server, or a `permission_mode` that turns prompts off: remove it |
+| `SPEC_REFUSED` | an MCP server other than `mcp-data.webrobot.eu` or your own apps, a browser or local MCP server, or a `permission_mode` that turns prompts off: remove it |
 | 402 `credits_exhausted` | the organization's wallet is empty: buy credits |
 | Profile is disabled (400) | `agentProfileUpdate` `{id, enabled: true}` |
 | Downstream node got `{parent}` literally / empty | its `goal_template` must name the parent crew id; `{goal}` reaches only entry nodes |

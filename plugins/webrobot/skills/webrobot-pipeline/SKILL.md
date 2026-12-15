@@ -48,6 +48,8 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 
 Pipelines built from this plugin read public pages over **plain HTTP** (`wget`, `fetch`, `wgetExplore`, `wgetJoin`, `join`, `explore`, `intelligentWgetExplore`, `intelligentWgetJoin`), files, open-data and official APIs (`httpSource` and the API connectors). Stages that drive a browser and scripted page actions (`actions:` on fetch) are not available here: the server refuses such a pipeline with `HTTP_ONLY_PIPELINE`, also when you run an existing job that contains them. If a source only works with JavaScript rendering, tell the user it can be set up in the WebRobot console, or use the site's official API.
 
+Pipelines saved from here (`manifestApply`, `saveGeneratedPipeline`, `pipelineDraftPut`, `wizardValidate`) get `metadata.no_proxy: true` added: they fetch from the platform's own address, with no rotating exit addresses. Keep that line. `executeJob` refuses a pipeline that lacks it (`PLAIN_FETCH_REQUIRED`): save it again from here, or run it from the console.
+
 ## Compliance: what you may and may not design
 
 A pipeline you emit gets replayed on a schedule, so it must stay lawful and within each source's terms of use:
