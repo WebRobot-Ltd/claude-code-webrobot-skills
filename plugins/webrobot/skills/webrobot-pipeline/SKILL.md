@@ -18,12 +18,12 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 | Purpose | Tool (params) |
 |---|---|
 | Who am I / check the connection | `getCurrentUser` |
-| List / filter stages | `listStages` (`plugin_id`, `stage_name`, `plugin_type`, `scope`) |
+| List / filter stages | `listStages` (`plugin_id`, `stage_name`, `plugin_type`) |
 | One stage: args, description, YAML example | `getStage` (`name` or `stage_name`, aliases accepted) |
 | Search stages | `listStages_1` (`search`, `category`, `type`) |
 | Stage suggestions from an intent | `suggestStages_1` (`intent`) |
-| First YAML draft from a description | `generatePipeline_1` (`prompt`, `provider`) — not saved |
-| Curated source catalog (+ selector recipes) | `catalogSources` (`country`, `category`, `topic`, `limit`, `domain`) |
+| First YAML draft from a description | `generatePipeline_1` (`prompt`) — not saved |
+| Curated source catalog (+ selector recipes; HTTP sources only) | `catalogSources` (`country`, `category`, `topic`, `limit`, `domain`) |
 | Test-run a pipeline YAML on a sample | `wizardValidate` (`yaml`) |
 | Name picked fields | `wizardSuggestFieldNames_1` (`items`, `stage_name`) |
 | Dry-run / apply a manifest | `manifestValidate` (`yaml`), `manifestApply` (`yaml`) |
@@ -44,7 +44,11 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 | Stop / cancel | `stopJob` (`projectId`, `jobId`), `cancelExecution_2` (`projectId`, `jobId`, `executionId`) |
 | Recurring runs | `getProjectSchedule`, `setProjectSchedule` (`projectId`, `cronSchedule`, `enabled`, `jobId`) — each run costs credits: ask first |
 
-## Compliance: what you may and may not design (READ FIRST)
+## Plain HTTP only (READ FIRST)
+
+Pipelines built from this plugin read public pages over **plain HTTP** (`wget`, `fetch`, `wgetExplore`, `wgetJoin`, `join`, `explore`, `intelligentWgetExplore`, `intelligentWgetJoin`), files, open-data and official APIs (`httpSource` and the API connectors). Stages that drive a browser and scripted page actions (`actions:` on fetch) are not available here: the server refuses such a pipeline with `HTTP_ONLY_PIPELINE`, also when you run an existing job that contains them. If a source only works with JavaScript rendering, tell the user it can be set up in the WebRobot console, or use the site's official API.
+
+## Compliance: what you may and may not design
 
 A pipeline you emit gets replayed on a schedule, so it must stay lawful and within each source's terms of use:
 - Collect only **publicly accessible** pages and files. Do NOT design a pipeline that logs in, gets around a paywall, or reads content that requires authentication.
@@ -55,23 +59,21 @@ A pipeline you emit gets replayed on a schedule, so it must stay lawful and with
 
 ## Use the source catalog: do NOT rediscover sources
 
-`catalogSources` has already resolved, per source: the URL, the **fetch method** (`wget` = plain HTTP, `browser` = the page needs JavaScript rendering), the selector recipe, the `legal_status` and whether it is reachable now. Use `domain` to fetch the row of one site. When the request hands you a SOURCES list, or the catalog has rows for the topic:
-- Map **fetch_method → stage**:
-  - `wget` → `wget` / `fetch`.
-  - `browser`, or a site not in the catalog → **`resilientFetch`** by default: plain HTTP first, a browser that renders JavaScript only when the HTTP response is empty or a JavaScript-only shell. Many such sites serve their listing pages server-rendered, and rendering is slower. Same for pagination and detail pages: `resilientExplore`, `resilientJoin`.
-  - Use `visit` directly only when the page must be driven (clicks, search box, load-more) or `resilientFetch` already returned an empty shell for that site.
+`catalogSources` returns the sources readable over plain HTTP, each with its URL, selector recipe, `legal_status` and whether it is reachable now. Use `domain` to fetch the row of one site (no row = the site is not available over plain HTTP from here, or not catalogued yet). When the request hands you a SOURCES list, or the catalog has rows for the topic:
+- Fetch with `wget` / `fetch`; paginate with `wgetExplore`; follow detail links with `wgetJoin`.
+- For a site not in the catalog, test it with `wizardValidate`: if the HTML comes back empty or as a JavaScript-only shell, it needs the console (see above).
 - Prefer sources marked reachable; skip unreachable or login-only sources (see Compliance).
 - Discover from scratch only when neither a catalog row nor a SOURCES list exists.
 
 **Pre-set selectors: read the recipe FIRST, then build from it.** The `selectors` recipe is pre-inferred offline and may carry up to five parts. Build the pipeline directly from whichever are present:
 
 - **`segment` + `fields`** (`{selector, as, method}`): the repeating item list → `flatSelect`/`extract`.
-- **`search`** (`{present, input, submit}`): drive it with a deterministic action trace: a `fetch`/`visit` whose actions are `[{action: input, args: [<search.input>, "<query>"]}, {action: click, args: [<search.submit>]}]` (or a `waitforselector` on the results). Reserve `auto_internal_search` (LLM) for sources with no stored `search` selectors.
-- **`pagination`** (`{type, selector | param}`): `next_link` / `url_param` / `url_path` → `wgetExplore`/`resilientExplore`/`visitExplore` (follow the next anchor, set `depth`); `load_more` → `visitPaginate`; `none` → single page.
-- **`detail_link` + `detail_fields`**: the per-item detail page is a **JOIN, not part of `flatSelect`**. `flatSelect` yields the listing rows, each with its item `url`; chain `wgetJoin`/`resilientJoin`/`visitJoin` on that `url`, then `flatSelect`/`extract` on the joined page reads `detail_fields`. Include it only when the request needs per-item detail.
+- **`search`** (`{present, input, submit}`): over HTTP, put the query in the URL when the site's search results have a URL with the query in it (e.g. `?q=<query>`); a search that only works by typing in the page needs the console.
+- **`pagination`** (`{type, selector | param}`): `next_link` / `url_param` / `url_path` → `wgetExplore` (follow the next anchor, set `depth`); `load_more` (a button with no link) needs the console; `none` → single page.
+- **`detail_link` + `detail_fields`**: the per-item detail page is a **JOIN, not part of `flatSelect`**. `flatSelect` yields the listing rows, each with its item `url`; chain `wgetJoin` on that `url`, then `flatSelect`/`extract` on the joined page reads `detail_fields`. Include it only when the request needs per-item detail.
 - **`detail_kind` + `detail_segment`**: news/article detail → ONE text per page (e.g. body with `method: boilerPipe`). Forum/thread detail → ONE ROW PER COMMENT: join on `detail_link` → `flatSelect`(`detail_segment`, `detail_fields`). Forum recipes come from per-engine templates (XenForo/SMF/phpBB/vBulletin/Discourse) when the source's `engine` is set: reuse them.
 
-So a cataloged source assembles with **zero inference**: fetch (+ deterministic search actions) → paginate → `flatSelect`(`segment`, `fields`) → optional join → detail extraction. Then test-run once with `wizardValidate` (`yaml`) and **judge the result; `record_count > 0` is necessary but NOT the gate**:
+So a cataloged source assembles with **zero inference**: fetch (search in the URL) → paginate → `flatSelect`(`segment`, `fields`) → optional join → detail extraction. Then test-run once with `wizardValidate` (`yaml`) and **judge the result; `record_count > 0` is necessary but NOT the gate**:
 - **Plausible row count**: not 0, and not wildly off the recipe's `match_count` (1 row where dozens are expected, or thousands from an over-matched container, both signal drift).
 - **Populated key fields**: a correct `segment` with drifted `fields` returns rows full of nulls: that is a miss.
 
@@ -99,7 +101,7 @@ Discover stages with `listStages` (filter by `plugin_id`, `stage_name`, or `plug
 }
 ```
 
-The order of `arg_schema` (or `args` in `getStage` output) IS the positional order. `listStages` with `plugin_type=spark_action` lists the **browser actions** usable inside `fetch`/`visit` traces; confirm any action name there before using it.
+The order of `arg_schema` (or `args` in `getStage` output) IS the positional order.
 
 ## The CORE rule: args are POSITIONAL
 
@@ -117,17 +119,6 @@ The engine reads arguments **by index**, not by name. In YAML, `args:` is **alwa
 
 To set position N, fill every earlier position (use the documented default, often `""` or `0`).
 
-The exception is **browser actions**, which are keyed by name, inside an `actions:` map within `args`:
-
-```yaml
-- stage: fetch
-  args:
-    - "$url"                       # position 0 = url
-    - actions:                     # position 1 = map with key "actions"
-        - action: "comment_thread_hydrate"
-          params: { max_plan_retries: 2, scroll_rounds: 10 }
-```
-
 ## Pipeline anatomy: source → transform → sink
 
 Every pipeline starts with a SOURCE stage that produces rows; a transform as first step is meaningless.
@@ -135,7 +126,8 @@ Every pipeline starts with a SOURCE stage that produces rows; a transform as fir
 | Source | Stage |
 |---|---|
 | Fetch URLs over HTTP | `wget`, `fetch` |
-| Render JavaScript pages | `resilientFetch`, `visit`, `fetch` with actions |
+| Many URLs at once | `urlList` |
+| JSON/REST API or open-data file | `httpSource`, the API connectors in `listStages` |
 | Load the job's input CSV | `load_csv` with `path: "${INPUT_CSV_PATH}"` |
 
 The default SINK is the pipeline-level `output:` block, which writes the run's output dataset:
@@ -258,40 +250,24 @@ Step 3, run: `executeJob` with `{projectId, jobId}` → returns the `executionId
 
 The wrong mechanism silently returns only page 1.
 
-**A. URL-based**: `?page=N`, `&start=N`, or a real `<a href>` "next". Pages are independently fetchable → **one source per site**: fetch the first page, then follow the next-page link with `wgetExplore` (catalog says `wget`), `resilientExplore` (catalog says `browser`, or uncatalogued) or `visitExplore`. `depth` N reads the first page **plus N more** (5 pages → depth 4); `maxLinks` 1 follows only the single "next" link:
+**URL-based** (`?page=N`, `&start=N`, or a real `<a href>` "next"): pages are independently fetchable → **one source per site**: fetch the first page, then follow the next-page link with `wgetExplore`. `depth` N reads the first page **plus N more** (5 pages → depth 4); `maxLinks` 1 follows only the single "next" link:
 ```yaml
-- stage: resilientFetch
+- stage: wget
   args: ["https://shop.example/category"]
-- stage: resilientExplore
-  args: ["a[rel='next']", 4, 1]      # next-page selector, depth, maxLinks
+- stage: wgetExplore              # check getStage for exact args
+  args: ["a[rel='next']", 4, 1]  # next-page selector, depth, maxLinks
 - stage: flatSelect
   args: [".product", [ {selector: ..., method: ..., as: ...} ]]
 ```
 Seed explicit page URLs only when the recipe's `pagination` gives the exact template (`url_template` with `{page}`); never guess the step of `?start=` / `?page=`.
 
-**B. Click-based**: a `<button>` "Next", "Load more", or JS search with no followable href → **`visitPaginate`**:
-```yaml
-- stage: visitPaginate
-  args:
-    - "https://site.com/search?q=x&index=0"   # seed url (literal or $col)
-    - "button[aria-label='Next']"             # the "next" control
-    - 10                                       # optional page limit
-- stage: flatSelect
-  args: ["[class*='card']", [ {selector: ..., method: ..., as: ...} ]]
-```
-`visitPaginate` snapshots and clicks in one browser session: one document per page, stopping when the click fails; sequential within a seed, parallel across seeds.
+**Click-based** (a `<button>` "Next" or "Load more" with no link, infinite scroll): not available over plain HTTP. Look for the JSON endpoint the page calls (often a public API that `httpSource` can read) or tell the user the source is set up in the console.
 
-Do NOT paginate by giving `explore`/`visitExplore` a bare `[click]`: each hop's trace runs alone, so the click hits an unloaded page and times out. To paginate inside an explore, `visitExplore` takes an `actions:` list: `args: ["div.category a", 1, {actions: [{action: paginate, selector: "a[rel=next]"}]}]`. The `paginate` and `loadmore` actions also work in any `fetch`/`visitJoin` trace.
+`wget`, `wgetExplore`, `wgetJoin` read server-rendered HTML, PDFs and documents. If `wizardValidate` returns an empty body or a JavaScript-only shell, the page is rendered in the browser: same answer as above.
 
-### HTTP vs JavaScript rendering
+### Documents / PDF extraction
 
-- `wget` / `wgetExplore` / `wgetJoin`: static HTML, PDFs, documents. Cheapest.
-- `resilientFetch` / `resilientExplore` / `resilientJoin`: HTTP first, rendering only when needed. Default for `browser` catalog rows.
-- `visit` / `visitExplore` / `visitJoin` / `fetch` with actions: pages that render with JavaScript or must be driven (clicks, typing). News articles often need it (`wget` returns an empty body).
-
-### Documents / PDF extraction: use `wget`, not a browser
-
-Fetching a PDF (or docx/xlsx) URL is transparent: the engine detects the content type and parses it into XHTML, so you pull text with the same `extract` stage. A browser would render a PDF viewer instead of the document.
+Fetching a PDF (or docx/xlsx) URL is transparent: the engine detects the content type and parses it into XHTML, so you pull text with the same `extract` stage.
 
 ```yaml
 # single PDF
@@ -309,7 +285,6 @@ Fetching a PDF (or docx/xlsx) URL is transparent: the engine detects the content
   args: [ {selector: "body", method: text, as: doc_text} ]
 ```
 
-Use `visitExplore` only when the index is a JS page picker, and even then fetch the PDFs with `wgetJoin`.
 
 ## `extract`, `flatSelect`, `iextract`: extraction clauses
 
@@ -333,12 +308,8 @@ CSS selectors: prefer stable attributes (`data-*`, `itemprop`, semantic classes 
 
 ```yaml
 pipeline:
-  - stage: fetch
-    args:
-      - "https://forum.example.com/thread/12345"
-      - actions:
-          - action: "comment_thread_hydrate"       # confirm in listStages plugin_type=spark_action
-            params: { max_plan_retries: 2, scroll_rounds: 10 }
+  - stage: wget
+    args: ["https://forum.example.com/thread/12345"]
   - stage: intelligentFlatSelect                  # segmentation prompt, extraction prompt, prefix
     args:
       - "each user comment block on this forum thread"
@@ -353,8 +324,8 @@ When the catalog has a recipe with `detail_segment` for the forum, prefer the de
 
 ### LLM-assisted navigation when selectors are unknown
 
-- **Site search is an action, not a stage.** `auto_internal_search: { query, prompt, wait_ms }` on `fetch` lets the LLM find the search box and submit it. For a manual trace use registry actions (`input`, `click`, `waitforselector`, `wait`, `scroll`); `- action: internalSearch` does not exist and fails the pipeline. `wget` upstream of a search action fails ("No current page available"). Use site search only where `robots.txt` allows it.
-- **`intelligentExplore`** `["next page link", <max hops>]` infers the pagination selector (run it AFTER the search fetch); **`intelligentJoin`** `["product detail link", "none", <max items>]` infers and follows the item links. Then `iextract`.
+- **`intelligentWgetExplore`** `["next page link", <max hops>]` infers the pagination selector over HTTP; **`intelligentWgetJoin`** `["product detail link", "none", <max items>]` infers and follows the item links. Then `iextract`.
+- Site search: use the results URL with the query in it (see the recipe's `search`); scripted typing in the page is not available here.
 
 ## Multi-source pipelines (`sources:` + `match:`)
 
@@ -365,14 +336,14 @@ Each `sources.<name>` is its own mini `pipeline:`; rows are tagged with a **`sou
 - **Match on a NORMALIZED code, never the raw title** (retailers phrase titles differently).
 - The platform adds the `source` column: never write `'x' AS source` inside a source's pipeline (a second `source` column fails with AMBIGUOUS_REFERENCE), and **keep `source` in every tail `SELECT`** (`SELECT *, …` or `SELECT source, …`): `match:` counts sources by it.
 - Known issue: after the union, `transformRow` LLM stages such as `sentiment` may read empty text. Run them **inside each source's `pipeline:`**, before the union.
-- **`sql_query` goes only at the END of a pipeline** (the common tail, or the end of a source's own `pipeline:`), never before a stage that fetches (`fetch`/`wget`/`visit`/`resilient*`/`*Join`/`*Explore`/`paginate`): it rebuilds rows with only the selected columns, so the fetched pages are dropped and a later `$url` fetch gets nothing. To fetch a list of URLs, filter the file first and `load_csv` it.
+- **`sql_query` goes only at the END of a pipeline** (the common tail, or the end of a source's own `pipeline:`), never before a stage that fetches (`fetch`/`wget`/`*Join`/`*Explore`): it rebuilds rows with only the selected columns, so the fetched pages are dropped and a later `$url` fetch gets nothing. To fetch a list of URLs, filter the file first and `load_csv` it.
 
 ### Recipe: compare a customer's catalogue with competitors (price intelligence)
 
 The customer's own products come from **their own system** (a file or export they provide) — never collect the customer's own shop. Competitors come from the **source catalog**.
 
 1. Load the catalogue as a dataset: `uploadDatasetJson(name="my_catalogue", filename="catalogue.csv", dataset_type="input", content="sku,name,price\n...")` → `filePath`.
-2. `catalogSources(domain=...)` for each competitor; check `legal_status`; build each source from its `selectors` recipe, with `wget` when the recipe says `wget`, otherwise `resilientFetch`. Point it at the **category/listing page** the user names; more pages = one source per site with the explore stage that follows the next-page link.
+2. `catalogSources(domain=...)` for each competitor; check `legal_status`; build each source from its `selectors` recipe with `wget` (a competitor not in the HTTP catalogue is set up in the console). Point it at the **category/listing page** the user names; more pages = one source per site with the explore stage that follows the next-page link.
 3. One multi-source pipeline: the catalogue is just another source (`load_csv`); every source ends with the same text columns `name`, `url`, `price`; a common `sql_query` tail derives the same normalized key everywhere; `match:` builds one row per key with the offers of every source.
 4. The key decides everything: "Barolo DOCG 2022 Prunotto 0,75 ℓ", "Barolo Prunotto" and "Barolo DOCG 2022 Prunotto" must meet. Removing only spaces and punctuation is NOT enough (digits and "ℓ" stay). Use distinctive words only: lowercase, letters only, drop the category's generic words, and keep the field that must match (e.g. the vintage) as a separate suffix:
    ```sql

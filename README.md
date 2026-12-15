@@ -77,8 +77,8 @@ on WebRobot?" (the `webrobot-setup` skill).
 - Agents may connect only to WebRobot's own MCP servers; a spec that lists any other
   server, a local server, or turns permission prompts off is refused by the server.
 - Vertical apps published from the plugin cannot call external APIs.
-- Pipelines read public pages only (no logins, no paywalls; social platforms through
-  their official APIs).
+- Pipelines fetch public pages over plain HTTP only (no browser automation, no logins,
+  no paywalls; social platforms through their official APIs).
 - Anything that spends money (runs, fine-tuning, model serving, publishing) is confirmed
   with you first.
 
