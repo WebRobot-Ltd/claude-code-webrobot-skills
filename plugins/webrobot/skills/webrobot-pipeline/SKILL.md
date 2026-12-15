@@ -20,14 +20,14 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 | Who am I / check the connection | `getCurrentUser` |
 | List / filter stages | `listStages` (`plugin_id`, `stage_name`, `plugin_type`, `scope`) |
 | One stage: args, description, YAML example | `getStage` (`name` or `stage_name`, aliases accepted) |
-| Search stages | `listStages_1` (`search`, `category`, `type`), `catalogStages` (`search`) |
+| Search stages | `listStages_1` (`search`, `category`, `type`) |
 | Stage suggestions from an intent | `suggestStages_1` (`intent`) |
 | First YAML draft from a description | `generatePipeline_1` (`prompt`, `provider`) — not saved |
 | Curated source catalog (+ selector recipes) | `catalogSources` (`country`, `category`, `topic`, `limit`, `domain`) |
 | Test-run a pipeline YAML on a sample | `wizardValidate` (`yaml`) |
 | Name picked fields | `wizardSuggestFieldNames_1` (`items`, `stage_name`) |
 | Dry-run / apply a manifest | `manifestValidate` (`yaml`), `manifestApply` (`yaml`) |
-| Quick save of one pipeline | `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml`, `execute`, `datasetId`, `organization_id`) |
+| Quick save of one pipeline | `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml`, `execute`, `datasetId`) |
 | Pipeline Designer draft slot | `pipelineDraftPut` / `pipelineDraftGet` / `pipelineDraftDelete` (`context: "etl:pipeline-designer"`) |
 | `$column` variables | `inferVariables_1` (`pipeline_yaml`, `dataset_columns`), `applyVariables_1` (`pipeline_name`, `pipeline_yaml`) |
 | Existing pipelines | `getAllAgentsAcrossCategories`, `getAllCategories`, `getAllAgents` (`categoryId`), `getAgentById` (`agentId`) |
@@ -50,7 +50,7 @@ A pipeline you emit gets replayed on a schedule, so it must stay lawful and with
 - Collect only **publicly accessible** pages and files. Do NOT design a pipeline that logs in, gets around a paywall, or reads content that requires authentication.
 - Platforms that gate content behind login or an official API (X/Twitter, Facebook, Instagram, TikTok, LinkedIn, Threads, Reddit beyond public read, and anything the source catalog marks as login-only or "official API required") must be accessed through their **official API/connector**, never by reading authenticated content with a browser.
 - Respect `robots.txt` and the site's terms; keep request rates modest.
-- If a source refuses automated access (HTTP 403/429, challenge pages) or can only be obtained by breaching its terms, do NOT work around it: skip the source or use its official API. Answer with a single `NEEDS:` line stating the source needs its official API (or is not permitted) and suggest a compliant alternative.
+- If a source refuses automated access (HTTP 403/429) or can only be obtained by breaching its terms, do NOT work around it: skip the source or use its official API. Answer with a single `NEEDS:` line stating the source needs its official API (or is not permitted) and suggest a compliant alternative.
 - A catalog row with `legal_status: licence` means its terms restrict automated collection: remind the user they need a licence; do not refuse. `unverified` means the terms have not been reviewed yet: say so.
 
 ## Use the source catalog: do NOT rediscover sources
@@ -230,7 +230,7 @@ Step 3, run: `executeJob` with `{projectId, jobId}` → returns the `executionId
 
 ### Faster paths without a full manifest
 
-- `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml` = the spec content with top-level `pipeline:`/`output:`) upserts a pipeline by name; `execute: true` also runs it (`datasetId` optional). A super_admin key has no own org and must pass `organization_id`.
+- `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml` = the spec content with top-level `pipeline:`/`output:`) upserts a pipeline by name; `execute: true` also runs it (`datasetId` optional). Ask the user before `execute: true`: runs cost credits.
 - `pipelineDraftPut` with `context: "etl:pipeline-designer"`, `pipeline_name`, `pipeline_yaml`, `note` puts the YAML in the user's Pipeline Designer draft slot for review before saving; `pipelineDraftGet` reads it back, `pipelineDraftDelete` clears it. Prefer the draft when the user has not explicitly asked to save.
 - Existing pipelines: `getAllAgentsAcrossCategories` or `getAllAgents(categoryId)`, then `getAgentById(agentId)` for the YAML.
 - Turning literals (URLs, search terms) into `$column` variables fed by an input dataset: `inferVariables_1` suggests them, `applyVariables_1` overwrites the saved pipeline's YAML.

@@ -36,7 +36,6 @@ Remove the offending part and retry. Apps built here get their data from WebRobo
 | Save draft | `verticalAppDraft` (`slug`, `manifest`, `layout?`) | `manifest` is the manifest **object**. First save claims the slug for the organization (409 if taken) and opens the preview `https://preview-<slug>.webrobot.eu` (admins only; agents do not run there) |
 | Publish | `verticalAppPublish` (`slug`, `manifest`, `publishState?`, `runtimeCredentialId?`) | **ask the user first**: the app goes live at `https://<slug>.webrobot.eu` |
 | Delete | `delete_6` (`slug`) | admin; the app stops being served, profiles and jobs it created stay |
-| Runtime list | `runtimeList` | runtime service token only; not for users |
 
 Roles: developer = save drafts and publish updates; **admin** = first publish, delete.
 

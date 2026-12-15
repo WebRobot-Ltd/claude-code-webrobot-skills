@@ -77,9 +77,9 @@ orchestration:
   the entry node's `goal_template`.
 - **Datasets**: pass the dataset id (or the producing task id) as an input; the agent reads it with `getDataset`,
   `getDatasetFields`, `executeQuery` (`SELECT ... FROM [<datasetId>]`) or `queryDatasetByTask` (`{table}`).
-- **Tools**: the WebRobot MCP server above, ideally with an explicit `allow` list. The runtime blocks every tool
-  outside that list and everything in `disallowed_tools`, whatever the model tries. Mounted tools run without
-  prompts; leave `permission_mode` unset (runtime default `acceptEdits`).
+- **Tools**: the WebRobot MCP server above, with an explicit `allow` list. Runs are unattended on the
+  platform, so the runtime enforces that list: every tool outside it, and everything in `disallowed_tools`,
+  is blocked whatever the model tries. Leave `permission_mode` unset.
 
 **Orchestration**
 - `dag`: `nodes` (one per crew, `id == crew`), `edges` `{from, to, pass?}`, `entry`. Nodes run in topological order.
@@ -95,7 +95,6 @@ orchestration:
 |---|---|---|
 | List | `listProfiles` | `enabledOnly`, `surface` (chat / background) |
 | Get | `getProfile` (`id`) | instructions, tools, model |
-| Rendered YAML | `getRenderedProfile` (`id`) | what the runtime receives (credential headers masked) |
 | Create | `agentProfileCreate` | `name`, `specYaml`, `description?`, `enabled?` → profile with `id` |
 | Update | `agentProfileUpdate` | `id` + changed fields (`specYaml`, `name`, `description`, `enabled`); saves a new version. Locked marketplace clones refuse spec edits |
 | Versions | `profileVersions` (`id`) | earlier specs, newest first, to restore one with `agentProfileUpdate` |

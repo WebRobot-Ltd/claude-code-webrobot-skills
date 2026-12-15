@@ -48,7 +48,7 @@ Tool names come from the API's operation ids. A `_1`/`_2` suffix marks a differe
 ### Pipelines (details: `webrobot-pipeline`)
 | Task | Tool |
 |---|---|
-| Browse / search stages | `catalogStages` (`search`), `listStages`, `listStages_1` (`category`, `type`, `search`) |
+| Browse / search stages | `listStages`, `listStages_1` (`category`, `type`, `search`) |
 | One stage: arguments and YAML example | `getStage` (`name`) |
 | Suggest stages for a goal | `suggestStages_1` (`intent`) |
 | Curated public sources with validated recipes | `catalogSources` (`country`, `category`, `topic`, `domain`, `limit`) |
@@ -103,7 +103,6 @@ Agent profiles may list only MCP servers on `*.webrobot.eu`.
 | Publish at `https://<slug>.webrobot.eu` (ask first) | `verticalAppPublish` (`slug`, `manifest`, `publishState`) |
 | Delete (admin) | `delete_6` (`slug`) |
 
-`runtimeList` is for the app runtime's service token only; don't call it with a user key.
 
 ### App hosting (details: `webrobot-app-hosting`)
 | Task | Tool |
