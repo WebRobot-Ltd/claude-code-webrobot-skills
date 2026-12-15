@@ -9,8 +9,6 @@
 [![Live demo](https://img.shields.io/badge/%E2%96%B6-live%20demo-00bcd4)](https://portal.webrobot.eu/chat.html)
 [![Docs](https://img.shields.io/badge/docs-webrobot.eu-333)](https://docs.webrobot.eu)
 
-<!-- DEMO GIF — drop docs/media/demo.gif here once recorded. Shot list: docs/media/README.md -->
-<!-- ![WebRobot in Claude Code](docs/media/demo.gif) -->
 **🎬 Demo GIF coming soon** — meanwhile try the **[▶ live demo](https://portal.webrobot.eu/chat.html)**.
 
 </div>
@@ -30,7 +28,7 @@ It bundles:
   reports and admin entities).
 
 Repo: [github.com/WebRobot-Ltd/claude-code-webrobot-skills](https://github.com/WebRobot-Ltd/claude-code-webrobot-skills)
-— ships as `plugins/webrobot/` (`.claude-plugin/plugin.json` + `skills/`), plus the optional `mcp-server/`.
+— ships as `plugins/webrobot/` (`.claude-plugin/plugin.json` + `skills/`).
 
 > ⭐ **If this is useful, star the repo** — it helps other data &amp; AI engineers find it.
 
@@ -67,12 +65,6 @@ organization and role. Check the connection with `/mcp`, then ask Claude to run 
 
 The plugin itself lives in [`plugins/webrobot/`](plugins/webrobot/) (manifest, skills, README);
 the rest of this repository is supporting material.
-
-> The bundled `mcp-server/` (a local Python MCP that wraps the REST API) is kept
-> for offline/self-hosted use. To run it instead, set `mcpServers.webrobot` to
-> `{ "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/mcp-server/server.py"] }`,
-> `pip install -r mcp-server/requirements.txt`, and set `WEBROBOT_API_ENDPOINT`
-> (`https://api.webrobot.eu`) and `WEBROBOT_API_KEY`.
 
 ---
 
@@ -252,9 +244,7 @@ plugins/webrobot/                The plugin submitted to the Claude directory
   webrobot-sdk-java/            Java/JVM SDK skill
   webrobot-sdk-nodejs/          Node SDK skill
   webrobot-sdk-python/          Python SDK skill
-mcp-server/
-  server.py                     Local FastMCP server (offline/self-hosted alternative)
-  requirements.txt              Single dep: mcp>=1.0.0
+  webrobot-fine-tuning/         Fine-tuning open-weight models on your datasets
 ```
 
 ---
@@ -263,18 +253,9 @@ mcp-server/
 
 The plugin has no build step. Local iteration:
 
-1. Edit a `plugins/webrobot/skills/<name>/SKILL.md` or `mcp-server/server.py`.
+1. Edit a `plugins/webrobot/skills/<name>/SKILL.md`.
 2. In Claude Code, reload the plugin (`/plugin reload webrobot`).
 3. Try the slash command or call the MCP tool.
-
-The MCP server can also be run stand-alone for debugging:
-
-```
-python3 mcp-server/server.py
-```
-
-(Stdio MCP transport; pipe a `tools/list` request to confirm the tools
-load and credentials resolve.)
 
 To add a new skill, create `plugins/webrobot/skills/<new-name>/SKILL.md` with the
 standard frontmatter:
