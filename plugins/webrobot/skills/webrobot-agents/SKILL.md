@@ -1,233 +1,178 @@
 ---
 name: "webrobot-agents"
-description: "Build and run WebRobot Agent Studio agents and teams — agentic profiles (crews + orchestration), chat vs background surface, the profile draft channel, starting runs and reading results/logs, cron schedules, webhook triggers, and knowledge-base (RAG) access. Use when the user wants to create, edit, run, schedule or debug an AI agent or multi-agent team on WebRobot."
-argument-hint: "[what the agent/team should do, or \"run/schedule profile N\"]"
+description: "Build, run and schedule WebRobot agent profiles (Agent Studio) that work on datasets produced by WebRobot pipelines: the profile spec (model, instructions, inputs, WebRobot MCP tools), create/update/draft, versions, linking a profile to a pipeline agent, runs with a budget, status/logs/cancel, cron schedules and post-job triggers. Use when the user wants to create, edit, run, schedule or debug an AI agent or multi-agent team on WebRobot."
+argument-hint: "[what the agent should do with which dataset, or \"run/schedule profile N\"]"
 user-invocable: true
 ---
 
-# WebRobot Agent Studio (agentic profiles)
+# WebRobot agent profiles (Agent Studio)
 
-An **agentic profile** is a JSON spec (the `agent_definition`) stored in the org. It declares one or more
-**crews** (agents) and an **orchestration** (how they hand work to each other). A run executes the profile as a
-Ray job and stores the outputs of every node.
+An **agent profile** is a spec stored in the organization: one or more **crews** (agents) with their model,
+instructions and tools, plus an **orchestration** (how they hand work to each other). A run executes the profile on
+WebRobot's agent runtime and stores the output of every node.
 
-- REST base: `https://api.webrobot.eu/api/webrobot/api/agentic/...`. Auth: `X-API-Key: <key>` or `Authorization: Bearer <JWT>`.
-- Plugin MCP tools = OpenAPI operationIds (names below). First call: `getCurrentUser` (org + role).
-- UI: Cloud Dashboard › `/dashboard/agent-studio`.
+**Agents work on data, not on the live web.** The data an agent reads comes from datasets produced by WebRobot
+pipelines (see `webrobot-pipeline`) or uploaded by the user (see `webrobot-datasets`). Build and run the pipeline
+first, then give the agent the dataset or task id and let it query it through the WebRobot MCP tools.
+
+All tools below belong to the plugin's `webrobot` MCP server. Call `getCurrentUser` first to check the connection,
+the organization and the role.
+
+## Rules enforced by the server
+
+`agentProfileCreate`, `agentProfileUpdate`, `agentProfileDraftPut`, `agentRun`, `agentSchedule` and `AgenticProfile`
+documents in `manifestApply` return `{"error": "SPEC_REFUSED", "detail": [...]}` when the spec:
+
+- lists in `mcp_servers` a server other than `https://mcp-pro.webrobot.eu/mcp` or one of your own apps on `*.webrobot.eu` (other WebRobot endpoints are refused);
+- lists a local (stdio / `command`) MCP server;
+- turns permission prompts off through `permission_mode` (not allowed).
+
+The only MCP server an agent should list is WebRobot's own: `https://mcp-pro.webrobot.eu/mcp`. Fix the spec and
+retry; do not try to work around the refusal.
 
 ## Roles
 
 | Action | Roles |
 |---|---|
-| list/get profiles, executions, status, logs; profile draft | viewer, developer, admin |
-| create/update/delete profiles, `start`, `cancel`, versions | developer, admin |
-| schedules (`scheduleAgentic`, `deleteAgenticSchedule`), triggers (`createTrigger`, `listTriggers`, `deleteTrigger`) | admin |
+| list/get profiles, executions, status, logs; read drafts | viewer, developer, admin |
+| create/update/delete profiles, `agentRun`, `cancel`, `profileVersions` | developer, admin |
+| `agentSchedule`, `deleteAgenticSchedule`, `createTrigger`, `listTriggers`, `deleteTrigger` | admin |
 
 ## The spec
 
-```jsonc
-{
-  "profile": "clinic-desk",                // code name
-  "display_name": "Clinic desk",           // optional
-  "chat_mode": "team",                     // only for multi-crew teams used as chat
-  "crews": [
-    {
-      "id": "reception",                   // crew id = node id
-      "engine": "agent_sdk",               // agent_sdk | crewai | autogen
-      "model": "claude-sonnet-5-5",        // agent_sdk/autogen: model; crewai uses "llm_default" (LiteLLM id, e.g. "anthropic/claude-sonnet-5-5")
-      "system_prompt": "...",
-      "goal_template": "{goal}",           // optional; default "{goal}". Placeholders = the node's inputs
-      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp-full.webrobot.eu/mcp", "allow": "all" } ],
-      "max_turns": 8, "max_budget_usd": 0.5,
-      "permission_mode": "bypassPermissions",          // '' | default | acceptEdits | bypassPermissions
-      "disallowed_tools": ["Bash", "Write", "Edit"],
-      "variables": [ { "name": "CLINIC_NAME", "label": "Clinic name", "default": "Fisio Milano", "bind": "prompt" } ],  // bind: env | prompt | both; or "secret": true
-      "local_tools": [ { "name": "...", "description": "...", "params": {}, "code": "..." } ]
-    }
-  ],
-  "orchestration": { "type": "dag", "entry": "reception",
-                     "nodes": [ { "id": "reception", "crew": "reception" } ],
-                     "edges": [] }
-}
+`agentProfileCreate` / `agentProfileUpdate` take the spec as **YAML text** in `specYaml` (JSON is valid YAML too).
+
+```yaml
+profile: price-watch-analyst          # code name
+display_name: Price watch analyst     # optional
+crews:
+  - id: analyst                       # crew id = node id
+    engine: agent_sdk                 # agent_sdk | crewai | autogen
+    model: claude-sonnet-5-5          # crewai uses llm_default (LiteLLM id, e.g. anthropic/claude-sonnet-5-5)
+    system_prompt: >-
+      You analyse a product price dataset with SQL through the webrobot tools.
+      Use only figures you queried. Answer in Markdown.
+    goal_template: "Dataset {dataset_id}. {goal}"   # placeholders = the run's inputs; default "{goal}"
+    mcp_servers:
+      - name: webrobot
+        type: http
+        url: https://mcp-pro.webrobot.eu/mcp
+        allow: [getDataset, getDatasetFields, executeQuery, queryDatasetByTask, getDatasetInfoByTask]   # or "all"
+    disallowed_tools: [Bash, Read, Write, Edit, WebFetch, WebSearch]
+    max_turns: 10
+    max_budget_usd: 0.5
+    variables:                        # optional; bind: env | prompt | both; "secret": true hides the value
+      - { name: CURRENCY, label: Currency, default: EUR, bind: prompt }   # used as {{CURRENCY}} in system_prompt
+orchestration:
+  type: dag
+  entry: analyst
+  nodes: [ { id: analyst, crew: analyst } ]
+  edges: []
 ```
 
-Models offered by the studio: agent_sdk → `claude-sonnet-5-5` (default), `claude-opus-5-5`, `claude-haiku-5-5`, `claude-fable-5-1`;
-autogen also `openai/gpt-oss-120b`, `openai/gpt-oss-20b`; crewai `anthropic/...`, `groq/openai/gpt-oss-120b`, or `""` (model served in the job, HPC).
+- **Model**: agent_sdk → `claude-sonnet-5-5` (default), `claude-opus-5-5`, `claude-haiku-5-5`; autogen also open-weight
+  ids such as `openai/gpt-oss-120b`.
+- **Instructions**: `system_prompt` (role and rules) + `goal_template` (the per-run task built from the inputs).
+- **Inputs**: the keys of `agentRun`'s `inputs` object (e.g. `goal`, `dataset_id`, `task_id`) fill the placeholders of
+  the entry node's `goal_template`.
+- **Datasets**: pass the dataset id (or the producing task id) as an input; the agent reads it with `getDataset`,
+  `getDatasetFields`, `executeQuery` (`SELECT ... FROM [<datasetId>]`) or `queryDatasetByTask` (`{table}`).
+- **Tools**: the WebRobot MCP server above, with an explicit `allow` list. Runs are unattended on the
+  platform, so the runtime enforces that list: every tool outside it, and everything in `disallowed_tools`,
+  is blocked whatever the model tries. Leave `permission_mode` unset.
 
 **Orchestration**
 - `dag`: `nodes` (one per crew, `id == crew`), `edges` `{from, to, pass?}`, `entry`. Nodes run in topological order.
-  A node with no incoming edge receives the run's `inputs` (e.g. `{goal}`); a node with incoming edges receives its
-  parents' **outputs** instead — `{"<parent crew id>": "<parent text>"}` — so its `goal_template` must use `{<parent id>}`,
-  not `{goal}`. `pass: {"src_field": "dst_field"}` renames fields. No conditional routing: every edge fires.
-  Always write `nodes` explicitly. If `orchestration` is missing, the server adds a linear DAG over the crews in order.
-- `swarm`: `{type: "swarm", agents: [{crew, replicas}], lead?, seed_tasks?: [..], max_seconds}` — parallel agents on a shared task board.
+  An entry node receives the run's `inputs`; a node with incoming edges receives its parents' outputs
+  (`{"<parent id>": "<text>"}`), so its `goal_template` must use `{<parent id>}`, not `{goal}`. Every edge fires.
+  Always write `nodes` explicitly.
+- `swarm`: `{type: swarm, agents: [{crew, replicas}], lead?, seed_tasks?, max_seconds}`: parallel agents on a shared
+  task board.
 
-**Surface** (profile field, not in the spec): `chat` (appears in the chat picker; a team needs `chat_mode: "team"`, agent_sdk crews only),
-`background` (runs, schedules, triggers), `both`.
-
-**Knowledge base.** The org's documents (console › Knowledge) live in the RAG index `org-<orgId>-knowledge`. At run time
-every crew whose `mcp_servers` contains an entry **named `webrobot`** gets a note in its system prompt telling it to call
-`ragQuery` with `index_name: "org-<orgId>-knowledge"`. Crews without that MCP entry cannot read the knowledge base.
-(From the plugin's own MCP the same query is `ragQuery_1` with `question`, `index_name`, `top_k`.)
-
-## Profile CRUD
+## Profile tools
 
 | Action | Tool | Notes |
 |---|---|---|
-| List | `listProfiles` | `surface` filter (chat / background; a specific filter also returns `both`), `enabledOnly` |
-| Get / rendered / its ETL agents | `getProfile`, `getRenderedProfile`, `listAgentsForProfile` | |
-| Create | `createProfile` | **`name` + `spec` required**; `spec` is the JSON **as a string**; also `surface`, `version`, `description`, `enabled` |
-| Update | `updateProfile` | full replace: send `id__path`, `name` and `spec` again. Locked marketplace clones refuse spec edits |
-| Version history | `profileVersions` | previous states are kept when spec or version change |
-| Delete | `deleteProfile` | `force` optional |
-| MCP servers of the org | `listMcpServers`, `createMcpServer`, `updateMcpServer`, `callMcpTool` | |
+| List | `listProfiles` | `enabledOnly`, `surface` (chat / background) |
+| Get | `getProfile` (`id`) | instructions, tools, model |
+| Create | `agentProfileCreate` | `name`, `specYaml`, `description?`, `enabled?` → profile with `id` |
+| Update | `agentProfileUpdate` | `id` + changed fields (`specYaml`, `name`, `description`, `enabled`); saves a new version. Locked marketplace clones refuse spec edits |
+| Versions | `profileVersions` (`id`) | earlier specs, newest first, to restore one with `agentProfileUpdate` |
+| Delete | `deleteProfile` (`id`, `force?`) | 409 with linked agent ids unless `force: true` |
+| Pipelines linked to it | `listAgentsForProfile` (`id`) | reverse of the link below |
+| Cached pipeline | `getCachedPipeline` (`id`) | whether the profile already has a validated pipeline it can replay |
+| Declarative | `manifestApply` | `kind: AgenticProfile` documents, same rules as above |
 
-### Draft channel (proposal shown in Agent Studio)
+### Draft (proposal shown in Agent Studio)
 
-`agentProfileDraftPut` `{context: "agentic:agent-studio", profileSpec: "<agent_definition JSON string>", note}` writes a
-**proposal**, not a profile. Agent Studio polls it every 4 s and shows Apply / Discard. Read with `agentProfileDraftGet`
-(204 = none), clear with `agentProfileDraftDelete`. Scope: per org + per user + context (`agentic:agent-studio` is the default).
-Use it when the user wants to review in the studio; use `createProfile` when they want it saved.
+`agentProfileDraftPut` `{profileSpec: <spec object>, context?, note?}` writes a **proposal**, not a profile: the user
+sees it in console › Agent Studio with Apply / Discard. Read it with `agentProfileDraftGet` (`context`; 204 = none),
+clear it with `agentProfileDraftDelete`. Use the draft when the user wants to review in the studio; use
+`agentProfileCreate` when they ask to save.
+
+### Link a profile to a pipeline agent
+
+A pipeline agent (saved pipeline, from `getAllAgentsAcrossCategories` / `getAgentById`) can be bound to a profile, so
+executing the agent starts that profile: `setAgenticProfileLink` `{agentId, body: {agentic_profile_id: <profileId>}}`
+(`null` unlinks). Each such execution is an agent run and costs credits: tell the user. Read the
+link with `getAgenticProfileLink` (`agentId`).
 
 ## Running
 
-`start` → `POST /agentic/start`:
-
-```json
-{ "profileId": 123, "inputs": { "goal": "Patient asks: can I move my Thursday 10:00 knee session, and how much is a 5-session pack?" } }
-```
-
-Returns HTTP 202 with `executionId` (the run is async). What the code requires (`AgenticApiV10.startInternal`):
-
-1. **Where it runs.** The shared in-cluster Ray cluster is only for the platform org, super_admin and demo orgs.
-   - Managed (SaaS shared-infra) orgs: the server **adds** `useEphemeralVms: true, vmCount: 1` itself.
-   - Any other org must send `"useEphemeralVms": true, "vmCount": 1` (or `hpcCredentialId` for EuroHPC; not both),
-     otherwise **403** *"In-cluster agentic runs are reserved for the platform and demo orgs…"*.
-   - Ephemeral VMs need a Hetzner token: `hetznerCredentialId`, or `cloudCredentials.hetznerApiKey`, or an enabled
-     HETZNER cloud credential in the org (auto-resolved); else **400** *"useEphemeralVms requested but no Hetzner token resolved"*.
-2. Profile must belong to the caller's org (else 404) and be `enabled` (else 400). System profiles
-   (`webrobot-agent-designer`, `webrobot-app-builder`, …) may be started by any org and run in the caller's org.
-3. Metered org with no credits → **402** `credits_exhausted`.
-
-Follow the run:
+1. Tell the user the budget and get their OK: runs cost credits.
+2. `agentRun` `{profileId, inputs: {goal: "...", dataset_id: 123}, maxBudgetUsd: 0.5, maxTurns?, projectId?}` →
+   execution id (`eid`). The run is asynchronous.
+3. Follow it:
 
 | Tool | Returns |
 |---|---|
-| `status` (`eid`) | `persistedStatus` (PENDING → RUNNING → COMPLETED / FAILED), `result`, `errorMessage`, `tokens`, `rayJob` |
-| `executionLogs_1` (`eid`, `tail`) | runner transcript (AGENTIC-TRACE lines: assistant text, tool calls/results) |
-| `listExecutions` (`limit`) | the org's recent runs |
-| `cancel` (`eid`) | stops the run |
+| `status` (`eid`) | persisted status (PENDING → RUNNING → COMPLETED / FAILED / CANCELLED), `result`, error message, token usage |
+| `executionLogs_1` (`eid`, `tail?`) | runner transcript (assistant text, tool calls and results) |
+| `listExecutions` (`limit?`) | the organization's recent runs with status and cost |
+| `cancel` (`eid`) | stops the run (time used so far is charged) |
 
-`result` is a **JSON string**: `{"<node id>": {"<crew id>": "<text>"}}`, one entry per DAG node. Parse it and read the
-terminal node(s). Poll `status` every 5–10 s; a run on a fresh VM takes minutes to start.
+`result` is a JSON string `{"<node id>": {"<crew id>": "<text>"}}`, one entry per DAG node: parse it and read the
+terminal node(s). Poll `status` every 5-10 s; the first run can take a few minutes to start.
 
 ## Schedules (cron)
 
-`scheduleAgentic` (admin) creates a Kubernetes CronJob that POSTs `startRequestJson` to the trigger webhook:
+Ask the user first: every scheduled run costs credits.
 
-```json
-{
-  "name": "weekly-clinic-report",
-  "cronExpr": "0 7 * * 1",
-  "startRequestJson": "{\"profileId\":124,\"inputs\":{\"goal\":\"Weekly report for the week that just ended\"},\"useEphemeralVms\":true,\"vmCount\":1}",
-  "enabled": true
-}
-```
+`agentSchedule` `{name, cronExpr, profileId, inputs?, maxBudgetUsd?, enabled?}`:
+- `cronExpr` is standard 5-field cron in **UTC** (e.g. `"0 7 * * 1"` = Mondays 07:00).
+- Same `name` again updates the schedule; `enabled: false` removes it.
+- `deleteAgenticSchedule` `{name}` removes it. There is no list tool: keep the names.
 
-- `cronExpr` is standard 5-field cron, **UTC**.
-- `startRequestJson` is a StartRequest **as a string** and must carry a `profileId` the caller owns (else 404).
-  Put the same placement fields you would give `start` (`useEphemeralVms` + `vmCount` for non-managed paid orgs).
-- Same `name` again = update. A name owned by another org → 409.
-- `enabled: false` **deletes** the CronJob (same as `deleteAgenticSchedule` `{name}`). There is no list tool for schedules: keep the names.
+## Triggers (run a profile after a job)
 
-## Triggers (webhook per integration)
+Two ways to start an agent when data is ready:
 
-`createTrigger` (admin) `{label, engine: "agentic", profileId}` (or `engine: "etl"` + `projectId` + `jobId`) returns a
-token `wrtrg_…` **once**. An external system fires the profile with:
+- **From the pipeline itself**: link the profile to the pipeline agent with `setAgenticProfileLink` (above), so
+  executing that agent's job starts the profile.
+- **Webhook trigger**: `createTrigger` (admin) `{label, engine: "agentic", profileId}` (or `engine: "etl"` +
+  `projectId` + `jobId` to start a job) issues a token, returned **once**: give it to the user, who stores it in the
+  system that fires the run (e.g. their own workflow, once its job has finished). The token is bound to the profile
+  and the organization. `listTriggers` lists triggers (never the token); `deleteTrigger` (`id`) revokes one.
 
-```bash
-curl -X POST https://api.webrobot.eu/api/webrobot/api/agentic/trigger \
-  -H "Authorization: Bearer wrtrg_..." -H "Content-Type: application/json" \
-  -d '{"inputs":{"goal":"New lead: Mario Rossi, knee pain"}}'
-```
+## Example: pipeline output → analyst → weekly schedule
 
-The token binds profile and org; the body may add `inputs` (and placement fields). Same in-cluster rule as `start`
-(403 without `useEphemeralVms` + `vmCount` for non-managed paid orgs). `listTriggers`, `deleteTrigger` (revokes).
-
-## Example 1 — 3-agent team: reception → bookings / prices-from-knowledge
-
-Reception triages the request; both specialists receive reception's text as `{reception}`.
-
-```json
-{
-  "profile": "clinic-desk",
-  "display_name": "Clinic desk",
-  "chat_mode": "team",
-  "crews": [
-    {
-      "id": "reception", "engine": "agent_sdk", "model": "claude-haiku-5-5", "max_turns": 3, "max_budget_usd": 0.1,
-      "permission_mode": "bypassPermissions", "disallowed_tools": ["Bash", "Read", "Write", "Edit", "WebFetch", "WebSearch"],
-      "system_prompt": "You are the reception of a physiotherapy clinic. Read the patient's message and write a short brief with two labelled parts: BOOKING: what they want to book, move or cancel (or 'none'); PRICES: which prices or packages they ask about (or 'none'). Keep the patient's own details (name, dates, times). No answer to the patient yet."
-    },
-    {
-      "id": "bookings", "engine": "agent_sdk", "model": "claude-sonnet-5-5", "max_turns": 6, "max_budget_usd": 0.3,
-      "permission_mode": "bypassPermissions", "disallowed_tools": ["Bash", "Read", "Write", "Edit", "WebFetch", "WebSearch"],
-      "goal_template": "Reception brief:\n{reception}\n\nHandle only the BOOKING part.",
-      "system_prompt": "You handle bookings. If BOOKING is 'none', answer exactly 'No booking request.'. Otherwise propose the change in one or two sentences, listing the details still missing (date, time, therapist). Never confirm a slot you have not been given."
-    },
-    {
-      "id": "prices", "engine": "agent_sdk", "model": "claude-sonnet-5-5", "max_turns": 6, "max_budget_usd": 0.3,
-      "permission_mode": "bypassPermissions", "disallowed_tools": ["Bash", "Read", "Write", "Edit", "WebFetch", "WebSearch"],
-      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp-full.webrobot.eu/mcp", "allow": "all" } ],
-      "goal_template": "Reception brief:\n{reception}\n\nHandle only the PRICES part.",
-      "system_prompt": "You answer price questions ONLY from the clinic's price list in the knowledge base: call ragQuery once with the question. Quote prices exactly as found, with the package name. If PRICES is 'none' answer 'No price question.'. If the knowledge base has no answer, say so; never invent a price."
-    }
-  ],
-  "orchestration": {
-    "type": "dag",
-    "entry": "reception",
-    "nodes": [ { "id": "reception", "crew": "reception" }, { "id": "bookings", "crew": "bookings" }, { "id": "prices", "crew": "prices" } ],
-    "edges": [ { "from": "reception", "to": "bookings" }, { "from": "reception", "to": "prices" } ]
-  }
-}
-```
-
-Steps:
-1. Upload the price list in console › Knowledge (index `org-<orgId>-knowledge`).
-2. `createProfile` `{name: "clinic-desk", surface: "both", description: "...", spec: "<the JSON above, stringified>"}` → `id`.
-3. `start` `{profileId: <id>, inputs: {goal: "..."}}` (+ `useEphemeralVms: true, vmCount: 1` if required) → `executionId`.
-4. Poll `status`; `JSON.parse(result)` → `result.bookings.bookings`, `result.prices.prices` (and `result.reception.reception`).
-
-## Example 2 — background weekly report + schedule
-
-```json
-{
-  "profile": "clinic-weekly-report",
-  "crews": [
-    {
-      "id": "reporter", "engine": "agent_sdk", "model": "claude-sonnet-5-5", "max_turns": 10, "max_budget_usd": 0.5,
-      "permission_mode": "bypassPermissions", "disallowed_tools": ["Bash", "Read", "Write", "Edit"],
-      "mcp_servers": [ { "name": "webrobot", "type": "http", "url": "https://mcp-full.webrobot.eu/mcp", "allow": "all" } ],
-      "goal_template": "{goal}",
-      "system_prompt": "You write the clinic's weekly report in Markdown: # Week of <date>, ## Highlights, ## Numbers (a small table), ## Next week. Use ragQuery on the knowledge base for policies and targets; use only figures you retrieved. Under 400 words."
-    }
-  ],
-  "orchestration": { "type": "dag", "entry": "reporter", "nodes": [ { "id": "reporter", "crew": "reporter" } ], "edges": [] }
-}
-```
-
-1. `createProfile` `{name: "clinic-weekly-report", surface: "background", spec: "<stringified>"}` → `id` (say 124).
-2. Test once with `start` and read `JSON.parse(result).reporter.reporter`.
-3. `scheduleAgentic` with the body shown in **Schedules** (Monday 07:00 UTC). Remove with `deleteAgenticSchedule` `{name: "weekly-clinic-report"}`.
+1. Run the pipeline (`webrobot-pipeline`) and get its output: `getLatestPipelineOutput` `{pipeline: "<name>"}` →
+   `taskId`, `outputDatasetId`.
+2. `agentProfileCreate` `{name: "price-watch-analyst", specYaml: "<spec above>"}` → `id`.
+3. Tell the user the budget, then `agentRun` `{profileId: <id>, inputs: {dataset_id: <outputDatasetId>, goal:
+   "Top 10 price drops this week with a short comment"}, maxBudgetUsd: 0.5}`.
+4. Poll `status`; read `JSON.parse(result).analyst.analyst`.
+5. If the user wants it weekly: `agentSchedule` `{name: "weekly-price-report", cronExpr: "0 7 * * 1", profileId:
+   <id>, inputs: {...}, maxBudgetUsd: 0.5}`.
 
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
-| 403 *In-cluster agentic runs are reserved…* | add `useEphemeralVms: true, vmCount: 1` (or `hpcCredentialId`) |
-| 400 *no Hetzner token resolved* | add an enabled HETZNER cloud credential, or pass `hetznerCredentialId` |
-| 402 `credits_exhausted` | org wallet empty: buy credits |
-| Downstream node got `{reception}` literally / empty | its `goal_template` must name the parent crew id; `{goal}` reaches only entry nodes |
-| Team SUCCEEDED with no outputs | old specs without `nodes`; always write `orchestration.nodes` |
-| Agent cannot see uploaded documents | the crew needs an `mcp_servers` entry named `webrobot` |
-| Chat team ignores a crew | chat teams run agent_sdk crews only |
+| `SPEC_REFUSED` | an MCP server other than `mcp-pro.webrobot.eu` or your own apps, a local MCP server, or a `permission_mode` that turns prompts off: remove it |
+| 402 `credits_exhausted` | the organization's wallet is empty: buy credits |
+| Profile is disabled (400) | `agentProfileUpdate` `{id, enabled: true}` |
+| Downstream node got `{parent}` literally / empty | its `goal_template` must name the parent crew id; `{goal}` reaches only entry nodes |
+| Run completed with no outputs | write `orchestration.nodes` explicitly |
+| Agent says a tool is not allowed | add it to the server's `allow` list, or use `allow: all` |
+| Agent has no data to work on | run the pipeline first and pass the dataset / task id in `inputs` |

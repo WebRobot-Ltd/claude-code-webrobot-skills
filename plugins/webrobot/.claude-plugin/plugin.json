@@ -1,10 +1,10 @@
 {
   "name": "webrobot",
-  "description": "WebRobot AI Lab for OpenClaw and Claude Code — datasets, pipelines (Spark/Scrapy, ephemeral VMs), Agent Studio agents and teams, background runs and schedules, vertical apps, app hosting (preview), knowledge and analytics, through the authenticated WebRobot MCP",
-  "version": "0.4.5",
+  "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps, app hosting (preview) and BYOC run settings, through the authenticated WebRobot MCP",
+  "version": "0.5.3",
   "author": {
     "name": "WebRobot Ltd",
-    "email": "ceo@webrobot.eu",
+    "email": "support@webrobot.eu",
     "url": "https://webrobot.eu"
   },
   "homepage": "https://webrobot.eu",
@@ -18,7 +18,7 @@
     "data-pipelines",
     "agents",
     "mcp",
-    "price-intelligence"
+    "fine-tuning"
   ],
   "userConfig": {
     "api_key": {
@@ -31,7 +31,7 @@
   "mcpServers": {
     "webrobot": {
       "type": "http",
-      "url": "https://mcp-full.webrobot.eu/mcp",
+      "url": "https://mcp-pro.webrobot.eu/mcp",
       "headers": {
         "X-API-Key": "${user_config.api_key}"
       }

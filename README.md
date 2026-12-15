@@ -1,70 +1,60 @@
 <div align="center">
 
-# 🤖 WebRobot — Claude Code plugin &amp; MCP server
+# 🤖 WebRobot — Claude Code plugin
 
-### Turn Claude Code into a data engineer — scrape the web, build Spark ETL pipelines, and run them, all by conversation.
+### Turn Claude Code into a data engineer — build data pipelines, query the datasets, run agents on them, all by conversation.
 
-[![MCP](https://img.shields.io/badge/MCP-server-7c4fb5)](https://mcp-full.webrobot.eu/mcp)
+[![MCP](https://img.shields.io/badge/MCP-server-7c4fb5)](https://mcp-pro.webrobot.eu/mcp)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-5b54ec)](https://github.com/WebRobot-Ltd/claude-code-webrobot-skills)
-[![Live demo](https://img.shields.io/badge/%E2%96%B6-live%20demo-00bcd4)](https://portal.webrobot.eu/chat.html)
 [![Docs](https://img.shields.io/badge/docs-webrobot.eu-333)](https://docs.webrobot.eu)
-
-**🎬 Demo GIF coming soon** — meanwhile try the **[▶ live demo](https://portal.webrobot.eu/chat.html)**.
 
 </div>
 
-> **WebRobot is "ETL for AI Agents"** — a **Spark-native**, **EU-sovereign (BYOC)**
-> data platform that AI agents operate end to end: *from a URL to an insight in a
-> conversation.* This plugin is the front door from Claude Code.
+> **WebRobot is "ETL for AI Agents"** — a **Spark-native**, **EU-sovereign (BYOC)** data platform that AI agents
+> operate end to end: *from a URL to an insight in a conversation.* This plugin is the
+> front door from Claude Code.
 
 It bundles:
 
-- **14 skills** — invokable as slash commands inside Claude Code — covering setup,
-  datasets and SQL, pipelines, Agent Studio agents and teams, background runs and
-  schedules, vertical apps, admin, the CLI, the public SDKs and plugin development.
-- A hosted **Model Context Protocol (MCP) server** that exposes the WebRobot
-  REST API as typed tools Claude can call directly (list / create / execute /
-  inspect datasets, pipelines, jobs, agents and teams, schedules, knowledge, analytics
-  reports and admin entities).
+- **9 skills** covering setup, pipelines, datasets and SQL, agents (profiles, runs,
+  schedules, triggers), fine-tuning and serving open-weight models, vertical apps,
+  app hosting (preview), inline Python transforms and BYOC run settings.
+- The hosted **WebRobot MCP server** `https://mcp-pro.webrobot.eu/mcp`, which exposes
+  the WebRobot API as typed tools Claude calls directly.
 
-Repo: [github.com/WebRobot-Ltd/claude-code-webrobot-skills](https://github.com/WebRobot-Ltd/claude-code-webrobot-skills)
-— ships as `plugins/webrobot/` (`.claude-plugin/plugin.json` + `skills/`).
-
-> ⭐ **If this is useful, star the repo** — it helps other data &amp; AI engineers find it.
+The plugin lives in [`plugins/webrobot/`](plugins/webrobot/) (`.claude-plugin/plugin.json`
++ `skills/` + README).
 
 ---
 
 ## Install
-
-In Claude Code, add this repository as a plugin source and install the
-`webrobot` plugin:
 
 ```
 /plugin marketplace add WebRobot-Ltd/claude-code-webrobot-skills
 /plugin install webrobot@webrobot
 ```
 
-From a terminal the same is `claude plugin marketplace add WebRobot-Ltd/claude-code-webrobot-skills`
-then `claude plugin install webrobot@webrobot`.
-
-Claude Code picks up the skills and connects the `webrobot` MCP server from
-`plugin.json`: the **hosted, authenticated** endpoint
-`https://mcp-full.webrobot.eu/mcp`. Nothing to install locally.
+Claude Code connects the `webrobot` MCP server declared in `plugin.json`. Nothing to
+install locally.
 
 ## Configure credentials
 
-The MCP server authenticates every call with your **WebRobot API key**, sent as the `X-API-Key`
-header. Claude Code asks for it when the plugin is enabled (the plugin's **WebRobot API key**
-option, stored as a secret); change it later from `/plugin` → `webrobot`. From a terminal:
-`claude plugin install webrobot@webrobot --config api_key=<key_id>:<secret>`.
+The MCP server authenticates every call with your **WebRobot API key**, sent as the
+`X-API-Key` header. Claude Code asks for it when the plugin is enabled (the plugin's
+**WebRobot API key** option, stored as a secret); change it later from `/plugin` →
+`webrobot`.
 
-Create the key in the console under **Developer → API → Request New API Key**; the value is the
-key id and the secret joined by a colon. Everything the key does is scoped to the key's
-organization and role. Check the connection with `/mcp`, then ask Claude to run `getCurrentUser`
-(start with the `webrobot-setup` skill).
+Create the key in the console under **Developer → API → Request New API Key**; the value
+is the key id and the secret joined by a colon. Everything the key does is scoped to the
+key's organization and role. Check the connection with `/mcp`, then ask Claude "who am I
+on WebRobot?" (the `webrobot-setup` skill).
 
-The plugin itself lives in [`plugins/webrobot/`](plugins/webrobot/) (manifest, skills, README);
-the rest of this repository is supporting material.
+**What you can ask once it is connected:**
+
+- *"Collect every product and price from these three shops each morning and tell me who undercuts me."*
+- *"Load this CSV, then show the ten customers whose orders dropped most since last quarter."*
+- *"Fine-tune a small open model on these support tickets and tell me if it beats the base model."*
+- *"Run the pipeline I saved yesterday and show me the first 20 rows."*
 
 ---
 
@@ -88,7 +78,7 @@ environment variable of the Gateway (never in the config file):
 
 ```
 export WEBROBOT_API_KEY=<key_id>:<secret>
-openclaw mcp set webrobot '{"url":"https://mcp-full.webrobot.eu/mcp","transport":"streamable-http","headers":{"X-API-Key":"${WEBROBOT_API_KEY}"},"connectionTimeoutMs":30000}'
+openclaw mcp set webrobot '{"url":"https://mcp-pro.webrobot.eu/mcp","transport":"streamable-http","headers":{"X-API-Key":"${WEBROBOT_API_KEY}"},"connectionTimeoutMs":30000}'
 openclaw mcp probe webrobot
 ```
 
@@ -104,7 +94,7 @@ It is a remote **streamable HTTP** server; every call needs your WebRobot API ke
 
 | | |
 | --- | --- |
-| URL | `https://mcp-full.webrobot.eu/mcp` |
+| URL | `https://mcp-pro.webrobot.eu/mcp` |
 | Transport | streamable HTTP |
 | Auth header | `X-API-Key: <key_id>:<secret>` |
 | Get a key | [www.webrobot.eu/dashboard/api](https://www.webrobot.eu/dashboard/api) → **Request New API Key** (access is by invitation during launch: [request it here](https://www.webrobot.eu/register)) |
@@ -119,7 +109,7 @@ It is a remote **streamable HTTP** server; every call needs your WebRobot API ke
 **Claude Code** (without the plugin):
 
 ```bash
-claude mcp add --transport http webrobot https://mcp-full.webrobot.eu/mcp \
+claude mcp add --transport http webrobot https://mcp-pro.webrobot.eu/mcp \
   --header "X-API-Key: <key_id>:<secret>"
 ```
 
@@ -129,7 +119,7 @@ claude mcp add --transport http webrobot https://mcp-full.webrobot.eu/mcp \
 {
   "mcpServers": {
     "webrobot": {
-      "url": "https://mcp-full.webrobot.eu/mcp",
+      "url": "https://mcp-pro.webrobot.eu/mcp",
       "headers": { "X-API-Key": "<key_id>:<secret>" }
     }
   }
@@ -146,7 +136,7 @@ claude mcp add --transport http webrobot https://mcp-full.webrobot.eu/mcp \
   "servers": {
     "webrobot": {
       "type": "http",
-      "url": "https://mcp-full.webrobot.eu/mcp",
+      "url": "https://mcp-pro.webrobot.eu/mcp",
       "headers": { "X-API-Key": "${input:webrobot-key}" }
     }
   }
@@ -160,7 +150,7 @@ claude mcp add --transport http webrobot https://mcp-full.webrobot.eu/mcp \
   "mcpServers": {
     "webrobot": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp-full.webrobot.eu/mcp", "--header", "X-API-Key:${WEBROBOT_API_KEY}"],
+      "args": ["-y", "mcp-remote", "https://mcp-pro.webrobot.eu/mcp", "--header", "X-API-Key:${WEBROBOT_API_KEY}"],
       "env": { "WEBROBOT_API_KEY": "<key_id>:<secret>" }
     }
   }
@@ -170,53 +160,30 @@ claude mcp add --transport http webrobot https://mcp-full.webrobot.eu/mcp \
 Everything the key does is scoped to the key's organization and role. Pricing starts at
 €9/month — see [www.webrobot.eu/pricing](https://www.webrobot.eu/pricing).
 
----
-
 ## Skills
 
 | Slash command | What it covers |
 | --- | --- |
-| `/webrobot-overview` | Platform overview: vision, architecture, pricing tiers, BYOC model, GTM phases, roadmap, competitive positioning. The "what is this" entry point. |
-| `/webrobot-pipeline` | Build, validate, deploy pipeline manifests. Stage catalog, positional `args`, the LLM-driven e-commerce flow (`auto_internal_search` → `intelligentExplore` / `intelligentJoin` → `iextract`), and the agentic `browser_use` stage. |
-| `/webrobot-cli` | Use the `webrobot` CLI to manage projects, jobs, agents, datasets, plugins, pipeline execution. |
-| `/webrobot-admin` | Direct admin operations against the WebRobot API: projects, jobs, executions, agents, datasets, cloud credentials, LLM providers. |
-| `/webrobot-plugin-dev` | Build WebRobot plugins — custom ETL stages (Scala SDK) and REST API endpoints (Java JAX-RS). |
-| `/webrobot-python-extension` | Write, register, and embed Python Extension functions for pipelines without writing Scala. |
-| `/webrobot-frontend-plugin-dev` | Build a partner-authored UI plugin for the WebRobot dashboard (Next.js). Plugins ship as a ZIP of ESM bundles, upload to MinIO, hot-load at runtime. |
-| `/webrobot-sdk-java` | Consume the WebRobot REST API from JVM apps using the public `webrobot-sdk` JAR. |
-| `/webrobot-sdk-nodejs` | Consume the WebRobot REST API from Node.js / TypeScript using the public npm package. |
-| `/webrobot-sdk-python` | Consume the WebRobot REST API from Python using the public package. |
+| `/webrobot-setup` | Connect, verify the key, task → tool map. Start here. |
+| `/webrobot-overview` | What the platform does and how its parts fit together. |
+| `/webrobot-pipeline` | Build, validate, apply and run pipeline manifests: stage catalog, positional `args`, pagination, extraction, multi-source match. |
+| `/webrobot-datasets` | Upload data, SQL over datasets and run outputs. |
+| `/webrobot-agents` | Agent profiles, runs with a budget, schedules, triggers after a job. |
+| `/webrobot-fine-tuning` | `kind: FineTuning` manifests, cost ceiling, evaluation, serving the adapter. |
+| `/webrobot-app-builder` | Vertical apps: manifest, draft, publish. |
+| `/webrobot-app-hosting` | Host your own containers on a cluster in your cloud account (preview). |
+| `/webrobot-python-extension` | Inline Python transforms in a pipeline. |
 
-Each skill is a self-contained markdown file under `plugins/webrobot/skills/<name>/SKILL.md`
-plus optional companion files (examples, scripts) in the same directory.
+## Safety by design
 
----
-
-## MCP server tools
-
-The hosted server (`https://mcp-full.webrobot.eu/mcp`) exposes the WebRobot REST API
-as **~500 typed tools**, one per API operation (tool name = the OpenAPI operationId).
-The ones you use most, by area:
-
-- **Account**: `getCurrentUser`, `getHealth`, `createApiKey`, `listApiKeys`.
-- **Datasets**: `getAllDatasets`, `getDataset`, `getDatasetFields`, `uploadCsv`,
-  `uploadDatasetJson`, `executeQuery` (SQL with the `[datasetId]` shortcut),
-  `queryDatasetByTask` (SQL with `{table}`).
-- **Pipelines**: `listStages`, `getStage`, `suggestStages_1`, `manifestValidate`,
-  `manifestApply`, `saveGeneratedPipeline`, `pipelineDraftPut` (Pipeline Designer draft slot).
-- **Projects & jobs**: `getAllProjects`, `createProject`, `getProjectJobs`, `executeJob_1`
-  (Spark by default; `engine` = scrapy, hybrid, temporal, slurm), `executionStatus`,
-  `executionLogs`, `executionOutput`.
-- **Agents (Agent Studio)**: `listProfiles`, `getProfile`, `createProfile`, `updateProfile`,
-  `agentProfileDraftPut`, `start` (run as a Ray job), `listExecutions`,
-  `scheduleAgentic`, `deleteAgenticSchedule`.
-- **Knowledge & analytics**: `ragQuery_1`, `ragStatus_1`, `createAnalyticsReport`,
-  `getAnalyticsReport`, `listAnalyticsReports`.
-- **Admin**: `createCloudCredential`, `getAllCloudCredentials`, `getAllAgents`, `createAgent`, …
-
-Vertical apps (App Builder) and AI Agent Deploy (dedicated chat servers) are used
-through the REST API (`https://api.webrobot.eu/api/webrobot/api/...`), as the
-`webrobot-app-builder` skill shows.
+- Agents may connect only to WebRobot's own MCP servers; a spec that lists any other
+  server, a local server, or turns permission prompts off is refused by the server.
+- Vertical apps published from the plugin cannot call external APIs.
+- Pipelines collect public pages only (no logins, no paywalls; social platforms through
+  their official APIs). Pages that need JavaScript, a regional exit or a steady session are
+  read with a real browser and rotating exits; captchas are handed to a person.
+- Anything that spends money (runs, fine-tuning, model serving, publishing) is confirmed
+  with you first.
 
 ---
 
@@ -224,56 +191,14 @@ through the REST API (`https://api.webrobot.eu/api/webrobot/api/...`), as the
 
 ```
 .claude-plugin/marketplace.json  Marketplace manifest (lists plugins/webrobot)
-.mcp.json                        Stand-alone MCP server entry (for local dev)
-plugins/webrobot/                The plugin submitted to the Claude directory
+plugins/webrobot/                The plugin
   .claude-plugin/plugin.json     Plugin manifest (userConfig api_key + MCP server)
   README.md
-  skills/
-  webrobot-setup/               Connect + task → tool map (start here)
-  webrobot-overview/            Platform overview skill
-  webrobot-datasets/            Datasets, upload, SQL
-  webrobot-agents/              Agent Studio: agents, teams, background runs, schedules
-  webrobot-app-builder/         Vertical apps: manifest, publish
-  webrobot-app-hosting/         Generic app hosting (preview)
-  webrobot-pipeline/            Pipeline authoring skill
-  webrobot-cli/                 CLI usage skill
-  webrobot-admin/               Admin operations skill
-  webrobot-plugin-dev/          ETL stage + REST plugin dev skill
-  webrobot-python-extension/    Python Extensions skill
-  webrobot-frontend-plugin-dev/ Dashboard UI plugin skill
-  webrobot-sdk-java/            Java/JVM SDK skill
-  webrobot-sdk-nodejs/          Node SDK skill
-  webrobot-sdk-python/          Python SDK skill
-  webrobot-fine-tuning/         Fine-tuning open-weight models on your datasets
+  skills/<name>/SKILL.md         The 9 skills
 ```
-
----
-
-## Development
-
-The plugin has no build step. Local iteration:
-
-1. Edit a `plugins/webrobot/skills/<name>/SKILL.md`.
-2. In Claude Code, reload the plugin (`/plugin reload webrobot`).
-3. Try the slash command or call the MCP tool.
-
-To add a new skill, create `plugins/webrobot/skills/<new-name>/SKILL.md` with the
-standard frontmatter:
-
-```yaml
----
-name: <slug>
-description: <one-line description of when this skill applies>
----
-```
-
-Pull requests welcome — see the [WebRobot organization](https://github.com/WebRobot-Ltd)
-for related repositories (ETL engine, CLI, SDKs, dashboard, portal).
-
----
 
 ## License
 
-MIT. See `LICENSE` (or `.claude-plugin/plugin.json` `license` field).
+MIT.
 
-Maintained by [WebRobot Ltd](https://webrobot.eu) — ceo@webrobot.eu.
+Maintained by [WebRobot Ltd](https://webrobot.eu) — support@webrobot.eu.

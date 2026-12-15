@@ -11,8 +11,8 @@
     {
       "name": "webrobot",
       "source": "./plugins/webrobot",
-      "description": "WebRobot AI Lab for OpenClaw and Claude Code — datasets, pipelines (Spark/Scrapy, ephemeral VMs), Agent Studio agents and teams, background runs and schedules, vertical apps, app hosting (preview), knowledge and analytics, through the authenticated WebRobot MCP",
-      "version": "0.4.5",
+      "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps, app hosting (preview) and BYOC run settings, through the authenticated WebRobot MCP",
+      "version": "0.5.3",
       "homepage": "https://webrobot.eu",
       "repository": "https://github.com/WebRobot-Ltd/claude-code-webrobot-skills",
       "license": "MIT"
