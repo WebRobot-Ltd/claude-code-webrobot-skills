@@ -1,7 +1,7 @@
 ---
 name: "webrobot-overview"
-description: "Overview of the WebRobot platform — what it is, the three studios (Pipeline Designer, Agent Studio, App Studio), Knowledge, Analytics, AI Agent Deploy, Marketplace, execution engines, SaaS vs BYOC delivery, API/CLI/MCP access, and pricing. Use when the user asks WHAT WebRobot is, how it differs from other tools, which plan fits, or how the pieces fit together. Hands-on tasks go to the dedicated skills."
-argument-hint: "[topic, e.g. \"pricing\", \"BYOC\", \"Agent Studio\", \"engines\", \"vs Apify\"]"
+description: "Overview of the WebRobot platform — what it is, Pipeline Designer, Agent Studio, App Builder, fine-tuning and model serving, app hosting, datasets and analytics, delivery modes and pricing. Use when the user asks WHAT WebRobot is, how it differs from other tools, which plan fits, or how the pieces fit together. Hands-on tasks go to the dedicated skills."
+argument-hint: "[topic, e.g. \"pricing\", \"Agent Studio\", \"fine-tuning\", \"vs Apify\"]"
 user-invocable: true
 ---
 
@@ -11,73 +11,60 @@ Answer high-level questions from the facts below; be direct and concise. For han
 
 ## In one line
 
-WebRobot turns data from any source — web pages, databases, files, APIs, documents — into pipelines, AI agents and published apps, described in plain language and run on ephemeral machines that exist only while a job runs. The point for the customer is a sharp cut in the cost and time of building and running data and agent workloads.
+WebRobot turns data from public web pages, files, databases and open-data APIs into pipelines, AI agents and published apps, described in plain language and run on machines that exist only while a job runs. The point for the customer is a sharp cut in the cost and time of building and running data and agent workloads.
 
-## The three studios
+## Product areas
 
-| Studio | What it does | Skill |
-|--------|--------------|-------|
-| **Pipeline Designer** | Builds ETL pipelines (pipeline YAML) from a conversation or point-and-click on a live page; runs them as jobs on Spark, Scrapy or hybrid engines. | `webrobot-pipeline` |
-| **Agent Studio** | Builds AI agents and multi-agent teams (agentic profiles) with tools, MCP servers and knowledge. Agents run in chat, in the background, on a schedule or on an event trigger. | `webrobot-agents` |
-| **App Studio / App Builder** | Generates a vertical app from a description (declarative manifest + runtime) and publishes it at `<slug>.webrobot.eu`; exportable to GitHub (web, Android, iOS). | `webrobot-app-builder` |
+| Area | What it does | Skill |
+|------|--------------|-------|
+| **Pipeline Designer** | ETL pipelines (manifest YAML) built from a conversation, validated on a sample and run as jobs on distributed Spark. | `webrobot-pipeline` |
+| **Datasets** | Uploaded inputs and job outputs, queryable with SQL. | `webrobot-datasets` |
+| **Agent Studio** | AI agents (agent profiles) that work on the organization's datasets with WebRobot's own tools; run on demand with a budget, on a schedule, or after a job finishes. | `webrobot-agents` |
+| **Fine-tuning & model serving** | LoRA/QLoRA fine-tuning of open-weight models on a dataset, evaluation against the base model, and serving the result behind an OpenAI-compatible gateway. | `webrobot-fine-tuning` |
+| **App Builder** | Generates a vertical app from a description (declarative manifest + runtime) and publishes it at `<slug>.webrobot.eu`. | `webrobot-app-builder` |
+| **App Hosting** (preview) | Containers and Kubernetes apps on a dedicated cluster in the customer's cloud account, described by a manifest. | `webrobot-app-hosting` |
+| **Analytics** | Saved analysis reports over the organization's datasets; sentiment views over collected text. | `webrobot-setup` (tool map) |
+| **Python extensions** | Custom row or dataframe logic inside a pipeline, without writing Scala. | `webrobot-python-extension` |
 
-## Other product areas
+Organizations, users, API keys, billing, cloud credentials and knowledge bases are managed in the WebRobot console (https://www.webrobot.eu), not through this plugin.
 
-- **Knowledge** — organization documents indexed for retrieval, so agents answer grounded on the customer's own material.
-- **Analytics** — an analyst agent produces reports over the organization's datasets; reports are saved and can be re-run.
-- **AI Agent Deploy** — a dedicated chat server deployed on the customer's own VMs, with a JavaScript embed for their website (and Telegram).
-- **Marketplace** — published agent profiles, pipelines and plugins that other organizations can install.
-- **App Hosting** (preview) — generic containers and Kubernetes apps on a dedicated cluster in the customer's Hetzner account, designed on a canvas or by an agent (`webrobot-app-hosting`). No big-data ETL; plans €19 (8 VMs) and €79 (20 VMs), not yet purchasable.
-- **Datasets** — uploaded inputs and job outputs, queryable with SQL and indexable for search (`webrobot-datasets`).
+## How it runs
 
-## Execution engines
-
-| Engine | Use |
-|--------|-----|
-| **Apache Spark** (default) | Distributed ETL on Kubernetes, for volumes one machine cannot hold. |
-| **Scrapy / hybrid** | Lightweight ingestion (and scrape + analyse in one job) for small and medium workloads, at lower cost. |
-| **Ray** (live) | Agent runs (Agent Studio, background and scheduled runs), plus model serving and training jobs. |
-| **Temporal** | Durable, long-running workflows. |
-| **Slurm / EuroHPC** | HPC jobs (e.g. training, local inference) on supercomputer allocations. |
-
-Browser-heavy steps run on a pool of anti-detection browsers; elastic browser and executor VMs are created per run and destroyed at the end.
+- Pipelines run on **Apache Spark** on Kubernetes, for volumes one machine cannot hold.
+- Agent runs, model training and model serving run as isolated jobs; GPU work runs on rented GPUs for the duration of the job only.
+- Every organization is isolated: an API key sees and changes only its own organization's data.
 
 ## Delivery modes
 
 | Mode | What it means |
 |------|---------------|
 | **SaaS** | WebRobot runs everything on its cloud. Monthly base plus prepaid, metered credits for the compute, storage and AI a run actually uses. |
-| **BYOC** (`byoc_soft`) | The ephemeral VMs are created in the customer's own Hetzner account for each run and destroyed when it ends; the customer pays the provider directly and WebRobot adds no mark-up on compute. Data stays in the customer's infrastructure. |
-| **BYOC Hard / dedicated cluster** | A dedicated cluster with its own control plane on the customer's servers, for enterprises and institutions, after security checks. |
-
-BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the customer's side.
+| **Your own cloud** | Run machines are created in the customer's own cloud account and destroyed when the run ends; the customer pays the provider directly and WebRobot adds no mark-up on compute. Data stays in the customer's infrastructure. |
+| **Dedicated cluster** | For enterprises and institutions, after security checks. |
 
 ## Pricing (self-serve, per month)
 
 | Plan | Price | Highlights |
 |------|-------|-----------|
-| **Starter** (SaaS) | €9 | Up to 3 machines on the lightweight engine, scheduled web monitors, a conversational agent for site and Telegram grounded on the customer's documents. |
-| **Growth** (SaaS or BYOC) | €99 | Any source on distributed Spark, up to 10 ephemeral VMs, single agents in the background / on schedule / on events, all three studios, REST API, CLI and MCP, email support. |
-| **Pro** (SaaS or BYOC) | €299 | Up to 25 ephemeral VMs, multi-agent teams, Python extensions and plugins, business-hours support. |
-| **BYOC Hard / dedicated cluster** | On request | No public price; enterprises and institutions. |
+| **Starter** | €9 | Lightweight engine, scheduled web monitors, a conversational agent for site and Telegram grounded on the customer's documents. |
+| **Growth** | €99 | Any source on distributed Spark, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, email support. |
+| **Pro** | €299 | More capacity, multi-agent teams, Python extensions and plugins, business-hours support. |
+| **Dedicated cluster** | On request | No public price. |
 
-SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base; on BYOC the base is an orchestration fee and compute is paid to the customer's own provider. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
+SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
 
-## Access: API, CLI, MCP
+## Access
 
-- **REST API**: `https://api.webrobot.eu/api/webrobot/api/...`, auth with `X-API-Key` or a Bearer JWT.
-- **MCP**: the plugin's `webrobot` server is the full authenticated MCP; each tool is a REST operation named by its OpenAPI operationId. Setup and task map: `webrobot-setup`.
-- **CLI and SDKs**: `webrobot-cli`, `webrobot-sdk-python`, `webrobot-sdk-java`, `webrobot-sdk-nodejs`.
-- **Extensibility**: Python extensions (`webrobot-python-extension`), Scala/Java plugins (`webrobot-plugin-dev`), console UI plugins (`webrobot-frontend-plugin-dev`).
-- **Administration** of projects, jobs, credentials, users: `webrobot-admin`.
+- **MCP**: the plugin's `webrobot` server (`https://mcp-data.webrobot.eu/mcp`); setup and task map in `webrobot-setup`.
+- **REST API and console**: https://www.webrobot.eu, docs at https://docs.webrobot.eu.
 
 ## How it differs
 
-Web-scraping tools (Apify, Bright Data) extract web data but do not offer distributed processing, multi-tenant BYOC or agents over the rest of the data stack. Batch ETL tools (Airflow, dbt, Fivetran) assume the data already exists and do not acquire it from the web. WebRobot covers acquisition, distributed processing, agents and published apps in one platform, on the customer's cloud if they want, with multi-tenant isolation per organization.
+Web-scraping tools extract web data but do not offer distributed processing or agents over the rest of the data stack. Batch ETL tools (Airflow, dbt, Fivetran) assume the data already exists and do not acquire it. WebRobot covers acquisition, distributed processing, agents, fine-tuning and published apps in one platform, on the customer's own cloud if they want, with isolation per organization.
 
 ## Rules
 
-- Ground answers in this document; if something is not covered, say so and offer `curl -fsSL https://docs.webrobot.eu/<topic>`.
-- Frame benefits as cost and time reduction. Never describe the product or any usage as "free" or say that "no one pays".
+- Ground answers in this document; if something is not covered, say so and point to https://docs.webrobot.eu.
+- Frame benefits as cost and time reduction. Never describe the product or any usage as "free".
 - Do not invent customers, partners, figures, timelines or certifications.
 - Do not attempt hands-on tasks from this skill; route to the skills above.

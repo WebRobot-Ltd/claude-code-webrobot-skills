@@ -1,63 +1,57 @@
 ---
 name: "webrobot-app-builder"
-description: "Design, validate and publish WebRobot vertical apps (App Studio / App Builder) — the VerticalApp manifest (agents, views, data, approvals, triggers, schedules, serviceHours, auth, branding, billing), the draft → validate → publish flow to <slug>.webrobot.eu, and the app-builder co-pilot. Use when the user wants to build or change an AI-agent web app served by WebRobot."
-argument-hint: "[app description, or \"publish/validate app <slug>\"]"
+description: "Design, save and publish WebRobot vertical apps (App Builder): the VerticalApp manifest (agents, views, data, input form, approvals, schedules, auth, branding, billing), saving the App Builder draft with verticalAppDraft, publishing to https://<slug>.webrobot.eu with verticalAppPublish after the user agrees, and listing, reading or deleting apps. Use when the user wants to build or change an AI-agent web app served by WebRobot."
+argument-hint: "[app description, or \"publish/show/delete app <slug>\"]"
 user-invocable: true
 ---
 
 # WebRobot App Builder (vertical apps)
 
-A **vertical app** is a web app built around AI agents, described by one **VerticalApp manifest** and served by a
-shared multi-tenant runtime at `https://<slug>.webrobot.eu` (plus custom domains). End users sign in by email link,
-use the app's agents, and pay the tenant through Stripe Connect.
+A **vertical app** is a web app built around AI agents, described by one **VerticalApp manifest** and served by
+WebRobot at `https://<slug>.webrobot.eu`. End users sign in by email link, run the app's agents and, if the app
+charges, pay the tenant.
 
-- UI: Cloud Dashboard › `/dashboard/app-studio` (apps list: `/dashboard/app-studio/apps`). Public docs: `https://www.webrobot.eu/docs/app-builder`.
-- REST base: `https://api.webrobot.eu/api/webrobot/api/vertical-apps`. Auth: `X-API-Key` or `Authorization: Bearer <JWT>`.
-- **The plugin MCP has no vertical-app tools.** Use the REST calls below (curl) or App Studio. Agent profiles the app
-  creates are normal agentic profiles (see the `webrobot-agents` skill: `getProfile`, `status`, `executionLogs_1`).
+The app's agents are normal agent profiles (see `webrobot-agents`) and, like them, work on data from WebRobot
+pipelines and datasets, not on the live web. UI: console › App Studio.
+
+All tools below belong to the plugin's `webrobot` MCP server. Call `getCurrentUser` first (organization and role).
+
+## Rules enforced by the server
+
+`verticalAppDraft` and `verticalAppPublish` return `{"error": "SPEC_REFUSED", "detail": [...]}` when the manifest:
+
+- declares external HTTP egress (`spec.egress.hosts`): not allowed;
+- lists an MCP server not on `*.webrobot.eu` (agents may use only WebRobot's own, `https://mcp-data.webrobot.eu/mcp`),
+  or a local (stdio) MCP server;
+- turns permission prompts off through `permission_mode` in an inline agent: not allowed.
+
+Remove the offending part and retry. Apps built here get their data from WebRobot datasets and pipelines.
+
+## Tools
+
+| Action | Tool | Notes |
+|---|---|---|
+| List apps | `list_17` (`organizationId?`) | slug, URL, preview URL, custom domains |
+| Get one | `get_7` (`slug`) | draft and published manifest, publish state, version |
+| Save draft | `verticalAppDraft` (`slug`, `manifest`, `layout?`) | `manifest` is the manifest **object**. First save claims the slug for the organization (409 if taken) and opens the preview `https://preview-<slug>.webrobot.eu` (admins only; agents do not run there) |
+| Publish | `verticalAppPublish` (`slug`, `manifest`, `publishState?`, `runtimeCredentialId?`) | **ask the user first**: the app goes live at `https://<slug>.webrobot.eu` |
+| Delete | `delete_6` (`slug`) | admin; the app stops being served, profiles and jobs it created stay |
+| Runtime list | `runtimeList` | runtime service token only; not for users |
+
+Roles: developer = save drafts and publish updates; **admin** = first publish, delete.
 
 ## Flow
 
-```
-describe ─▶ co-pilot proposal ─▶ draft (inline agents) ─▶ validate ─▶ publish ─▶ <slug>.webrobot.eu
-                                     │                                   │
-                                     └─ preview-<slug>.webrobot.eu       └─ inline profiles → profile refs, app API key
-```
+1. Agree with the user what the app does, its input form and which datasets its agents read.
+2. Build the data first (`webrobot-pipeline` / `webrobot-datasets`) if the agents need it.
+3. Write the manifest and save it with `verticalAppDraft`; show the user the preview URL.
+4. For publishing, the agents must be real profiles: create each with `agentProfileCreate` (see `webrobot-agents`)
+   and replace `profile: {inline: ...}` with `profile: {ref: <profileId>}`. A manifest published with inline
+   profiles would have agents that cannot run. The first publish of a new app is best done from App Studio's
+   **Publish** button, which also creates the app's runtime credential; later updates can use `verticalAppPublish`.
+5. Ask the user, then `verticalAppPublish`. Confirm the URL with `get_7`.
 
-| Step | What happens |
-|---|---|
-| Co-pilot | System profile `webrobot-app-builder`, started with `inputs: {goal: <description or change>, current_spec: <current manifest JSON or "{}">}`. Its result is ONE manifest JSON (or a question when it needs a detail). App Studio validates it, auto-retries once with the problems, then shows a diff to Apply. It never saves or publishes. |
-| Save draft | `PUT /vertical-apps/{slug}/draft` `{manifest: "<JSON string>", layout?}`. Only the envelope is checked (`kind`, `apiVersion`, `metadata.slug` == path slug). First save claims the slug for the org (409 *slug already taken* otherwise) and routes the preview. |
-| Preview | `https://preview-<slug>.webrobot.eu` = the saved draft, admins only. Agents do **not** run (*publish the app first*), payments and webhooks off, separate data. |
-| Validate | JSON Schema + reference checks (`validateManifest` in `webrobot-vertical-kit`). Publish refuses any error; warnings do not block. |
-| Publish | App Studio **Publish** (or console `POST /api/vertical-apps/{slug}/publish`): validate → create/update one agent profile per inline agent (`<slug>-<agent key>`), one per team (`<slug>-team-<key>`), apply inline pipelines (project `<slug>`, job `<slug>-<key>-job`), first publish only: app API key + cloud credential `vertical-app-<slug>` → validate again → store with `profile: {ref: <id>}` → version +1 → route `<slug>.webrobot.eu`, preview and `spec.domains`. |
-
-Publishing **must** go through the materialising step. The bare Jersey `POST /vertical-apps/{slug}/publish`
-`{manifest, publishState, runtimeCredentialId}` stores whatever it gets: a manifest that still has `profile.inline`
-would be published with agents that cannot run. Supported ways:
-1. App Studio **Publish** (recommended).
-2. The publish script of the `webrobot-vertical-kit` repository (`scripts/publish-file.mts`, see that
-   repository's README): draft → materialise → publish, same gate as App Studio.
-
-Roles: developer = save drafts + publish updates; **admin** = first publish (creates the app key), payments, export,
-delete; super_admin = transfer to another org. A developer's first publish fails at step `api key:`.
-
-## REST
-
-```bash
-API=https://api.webrobot.eu/api/webrobot/api; H="X-API-Key: <key_id>:<secret>"
-curl -s "$API/vertical-apps" -H "$H"                                   # org's apps: slug, publishedVersion, hasDraft, url, previewUrl, domains
-curl -s "$API/vertical-apps/visit-brief" -H "$H"                       # draftManifest, publishedManifest, publishState (strings)
-jq -n --rawfile m app.json '{manifest:$m}' | \
-  curl -s -X PUT "$API/vertical-apps/visit-brief/draft" -H "$H" -H 'Content-Type: application/json' -d @-   # save draft (manifest = JSON text)
-curl -s "$API/vertical-apps/visit-brief/hook-secret?key=new_lead" -H "$H"   # secret + URL for a webhook trigger
-curl -s "$API/vertical-apps/visit-brief/mcp-token" -H "$H"             # token for the app's MCP endpoint <slug>.webrobot.eu/api/mcp
-curl -s -X DELETE "$API/vertical-apps/visit-brief" -H "$H"             # admin: stop serving, revoke app key; profiles/jobs stay
-```
-
-The stored manifest is **JSON**; convert YAML before saving (`yq -o=json app.vertical.yaml > app.json`). Do not
-convert with PyYAML's default loader: YAML 1.1 turns the triggers' `on:` key into `true`.
-Slug: `^[a-z][a-z0-9-]{1,38}[a-z0-9]$` (3–40 chars), fixed after the first save. Keys: lower case, digits, `_`, `-`.
+Slug: `^[a-z][a-z0-9-]{1,38}[a-z0-9]$` (3-40 chars), fixed after the first save. Keys: lower case, digits, `_`, `-`.
 
 ## Manifest shape
 
@@ -71,35 +65,30 @@ spec:                                 # pattern + agents required; unknown keys 
 
 | `spec` key | Purpose |
 |---|---|
-| `agents[]` | `key`, `role` (main/helper/scheduled/analyst/designer/setup), `profile: {inline: <agent_definition>}` or `{ref: <profileId>}` (exactly one), `goalTemplate`, `output`, `appTools`, `mcpServers`, `delegates`, `awaits`, `memory`, `writesTo`, `context`, `when`, `limits` |
-| `teams[]` | `mode: sequence` (`steps[{agent, after?}]`, acyclic) or `swarm` (`lead`, `members`); members must be inline agents |
-| `inputForm` | `fields[]` (`name`, `type`, `required`, `options`, `dependsOn`…) for `report` runs |
+| `agents[]` | `key`, `role` (main/helper/scheduled/analyst/designer/setup), `profile: {inline: <spec>}` or `{ref: <profileId>}` (exactly one), `goalTemplate`, `output`, `mcpServers` (WebRobot's only), `delegates`, `awaits`, `memory`, `writesTo`, `context`, `when`, `limits` |
+| `teams[]` | `mode: sequence` (`steps[{agent, after?}]`, acyclic) or `swarm` (`lead`, `members`); members must be inline agents, so publish apps with teams from App Studio |
+| `inputForm` | `fields[]` (`name`, `type`, `required`, `options`, `dependsOn`, ...) for `report` runs |
 | `views[]` | `type`: new_run, run, history, report, chat, review, table, cards, chart, dashboard, tabs, account, admin, page, list, approvals, instances; `source`: `run`, `agent:<k>`, `collection:<c>`, `job:<j>`; `roles`, `nav` |
-| `data` | `collections[]` (`name`, `ownedBy`: user/instance/app/shared/org, `fields`), `jobs[]` (ETL pipelines: `pipeline.ref/inline`, `schedule`, `ingestTo`) |
+| `data` | `collections[]` (`name`, `ownedBy`: user/instance/app/shared/org, `fields`), `jobs[]` (WebRobot pipelines: `pipeline.ref/inline`, `schedule`, `ingestTo`) |
 | `auth` | `method: magic_link`, `roles[]` (`assignedBy`: admin_emails/admin/signup/invite/derived), `anonymous: {views, agents}` |
 | `approvals[]` | human checkpoints: `key`, `role` (a staff role, never the signup role) or `decidedBy: requester`, `timeoutMinutes`, `onTimeout`; an agent must list it in `awaits` |
-| `triggers[]` | `on`: exactly one of `cron` / `collection` (+`op`, `where`) / `webhook` / `payment` / `approval` / `call`; `start`: exactly one of `agent` / `team` / `job`; `goal` |
-| `schedules[]` | `cron` (UTC), `agent` or `job`, `action`, `owner: app` (runtime cron) or `platform` (`scheduleAgentic`) |
+| `triggers[]` | `on`: one of `cron` / `collection` (+`op`, `where`) / `approval`; `start`: one of `agent` / `team` / `job`; `goal` |
+| `schedules[]` | `cron` (UTC), `agent` or `job`, `goal` |
 | `templates[]` | per-user agent instances (`agent`, `params`, `schedule`), shown by an `instances` view |
-| `serviceHours` | see the cost warning below |
-| `billing` | `modes` (free/credits/subscription/per_transaction), `signupCredits`, `costs` (`agent:<key>`: credits), `packs`, `plans`, `metering`, `platformFeePct` |
-| `branding`, `header`, `limits`, `channels`, `slots`, `egress`, `notifications`, `exports`, `mobile`, `domains`, `host`, `extensions` | look, rate limits, phone/voice, Python code slots, allowed outbound hosts, custom domains, … |
+| `billing` | `modes` (free/credits/subscription/per_transaction), `signupCredits`, `costs` (`agent:<key>`: credits), `packs`, `plans`, `platformFeePct` |
+| `branding`, `header`, `limits`, `domains` | look, rate limits, custom domains |
+
+Not available from here: `spec.egress` (external HTTP hosts) and app tools that call external APIs.
 
 `goalTemplate` placeholders: form fields `{field}` and `{field_label}`, built-ins `{message}`, `{history}`, `{lang}`,
-`{date}`, `{user}`, `{goal}`…; optional block `{?notes}…{/notes}` (must be closed).
+`{date}`, `{user}`, `{goal}`; optional block `{?notes}...{/notes}` (must be closed).
 
-**`serviceHours` costs money.** During these hours the org's **dedicated chat host VM is kept on** (started
-`leadMinutes`, default 10, before each slot) so chat answers arrive in the same request. The VM runs — and costs the
-org — for the whole slots, whether or not anyone chats; usage of messages answered there is metered to the org, not
-charged to end users in credits. Outside the slots each chat message is one ordinary agent run.
-Add it only for apps that need instant answers, with the narrowest slots.
+**Scheduled agents.** `spec.schedules` runs inside the published app. To run one of the app's profiles on a cron at
+platform level, use `agentSchedule` (see `webrobot-agents`) after asking the user: every run costs credits.
 
-```yaml
-  serviceHours:
-    timezone: Europe/Rome            # default: metadata.timezone, else Europe/Rome
-    slots:
-      - { days: [1, 2, 3, 4, 5], from: "09:00", to: "18:00" }   # 1 = Monday … 7 = Sunday
-```
+**`serviceHours` costs money.** It keeps a dedicated chat host running for the whole declared slots so chat answers
+arrive immediately, and the organization pays for those hours whether or not anyone chats. Add it only when the user
+asks for instant chat answers, with the narrowest slots.
 
 ## Minimal manifest (validates)
 
@@ -136,7 +125,7 @@ spec:
       role: main
       description: Turns the patient's notes into a structured pre-visit summary.
       profile:
-        inline:
+        inline:                      # for the draft; replace with {ref: <profileId>} before publishing
           display_name: Visit Brief writer
           crews:
             - id: writer
@@ -144,7 +133,6 @@ spec:
               model: claude-sonnet-5-5
               max_turns: 4
               max_budget_usd: 0.3
-              permission_mode: bypassPermissions
               disallowed_tools: [Bash, Read, Write, Edit, Glob, Grep, NotebookEdit, WebFetch, WebSearch]
               system_prompt: >-
                 You write a one-page pre-visit summary for a physiotherapist. Title "# Pre-visit summary".
@@ -188,7 +176,10 @@ spec:
       - { key: small, credits: 200, price: 5 }
 ```
 
-Optional blocks that also validate when added to `spec` of this app (with a second agent `digest`, `role: scheduled`,
+Pass it to `verticalAppDraft` as an object (`manifest: {apiVersion: ..., kind: ..., ...}`). When converting YAML,
+keep `on:` as a string key (YAML 1.1 loaders turn it into `true`).
+
+Optional blocks that also validate in `spec` of this app (with a second agent `digest`, `role: scheduled`,
 `awaits: [refund]`, inline profile):
 
 ```yaml
@@ -206,19 +197,17 @@ Optional blocks that also validate when added to `spec` of this app (with a seco
       - { name: feedback, ownedBy: org, fields: [{ name: text, type: text }] }
 ```
 
-## Common validation errors
+## Common errors
 
 | Message | Fix |
 |---|---|
+| `SPEC_REFUSED` | remove `spec.egress`, non-WebRobot or local MCP servers, a `permission_mode` that turns prompts off |
 | `/spec: must NOT have additional properties` | typo or unknown key in `spec` |
 | `/spec/agents/0/profile: must match exactly one schema in oneOf` | keep exactly one of `ref` / `inline` |
 | `view <v>: unknown source '<src>'` | declare the agent / collection / job it names |
 | `approval <a>: the approver role '<r>' is given at signup` | use an `admin_emails`/`admin`/`invite`/`derived` role, or `decidedBy: requester` |
 | `approval <a>: no agent awaits it` | add it to an agent's `awaits` |
 | `trigger <t>: <agent> writes <coll>, which starts it — add a where filter` | add `on.where` or use `op: update` |
-| `agent <a>: tool <n> calls <host>, which is not in spec.egress.hosts` | add the host to `spec.egress.hosts` |
-| `data.collections: '<c>' is a reserved name` | rename (users, runs, chats, sessions, memory, … are reserved) |
+| `data.collections: '<c>' is a reserved name` | rename (users, runs, chats, sessions, memory, ... are reserved) |
 | `team <t>: agent <a> must be inline to be part of a team` | inline the member's profile |
-
-References: `webrobot-vertical-kit/schema/vertical-app.schema.json`, `examples/city-brief.vertical.yaml` (report + templates),
-`examples/ristorante.vertical.yaml` (chat, serviceHours, appTools, approvals, triggers, slots).
+| 409 slug already taken | pick another slug |
