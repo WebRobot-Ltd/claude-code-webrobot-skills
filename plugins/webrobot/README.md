@@ -11,11 +11,7 @@ You need a WebRobot API key (`key_id:secret`): create one in the WebRobot consol
 **Developer → API → Request New API Key**. Everything the key does stays inside its organization and
 is limited by its role.
 
-## Connect
-
-Enable the plugin from the Claude plugin directory. Claude asks for your **WebRobot API key**, keeps it in
-its secure storage and sends it only to the WebRobot MCP server. Then ask Claude "who am I on WebRobot?":
-the `webrobot-setup` skill verifies the key and your organization.
+Ask Claude "who am I on WebRobot?": the `webrobot-setup` skill shows the key's organization and role.
 
 ## Skills
 

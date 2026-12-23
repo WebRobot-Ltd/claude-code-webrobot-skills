@@ -23,14 +23,13 @@ The plugin lives in [plugins/webrobot](plugins/webrobot/).
 
 ---
 
-## Connect
+## Your WebRobot account
 
-Enable the plugin from the Claude plugin directory. Claude asks for your **WebRobot API key**: create it in
-the WebRobot console under **Developer → API → Request New API Key**; the value is the key id and the secret
-joined by a colon. Everything the key does is scoped to the key's organization and role. Then ask Claude
-"who am I on WebRobot?" (the `webrobot-setup` skill checks the connection).
+The plugin works with a WebRobot API key, created in the WebRobot console under
+**Developer → API → Request New API Key**. Everything the key does is scoped to the key's organization
+and role. Ask Claude "who am I on WebRobot?" to see the organization it works in.
 
-**What you can ask once it is connected:**
+**What you can ask:**
 
 - *"Collect every product and price from these three shops each morning and tell me who undercuts me."*
 - *"Load this CSV, then show the ten customers whose orders dropped most since last quarter."*
@@ -43,7 +42,7 @@ joined by a colon. Everything the key does is scoped to the key's organization a
 
 | Slash command | What it covers |
 | --- | --- |
-| `/webrobot-setup` | Connect, verify the key, task → tool map. Start here. |
+| `/webrobot-setup` | Check the key and organization, task → tool map. Start here. |
 | `/webrobot-overview` | What the platform does and how its parts fit together. |
 | `/webrobot-pipeline` | Build, validate, apply and run pipeline manifests: stage catalog, positional `args`, pagination, extraction, multi-source match. |
 | `/webrobot-datasets` | Upload data, SQL over datasets and run outputs. |

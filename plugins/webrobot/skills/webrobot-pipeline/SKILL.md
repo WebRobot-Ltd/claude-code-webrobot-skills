@@ -46,7 +46,7 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 
 ## Plain HTTP only (READ FIRST)
 
-Pipelines built from this plugin read public pages over **plain HTTP** (`wget`, `fetch`, `wgetExplore`, `wgetJoin`, `join`, `explore`, `intelligentWgetExplore`, `intelligentWgetJoin`), files, open-data and official APIs (`httpSource` and the API connectors). Stages that drive a browser and scripted page actions (`actions:` on fetch) are not available here: the server refuses such a pipeline with `HTTP_ONLY_PIPELINE`, also when you run an existing job that contains them. If a source only works with JavaScript rendering, tell the user it can be set up in the WebRobot console, or use the site's official API.
+Pipelines built from this plugin read public pages over **plain HTTP** (`fetch`, `wgetExplore`, `wgetJoin`, `join`, `explore`, `intelligentWgetExplore`, `intelligentWgetJoin`), files, open-data and official APIs (`httpSource` and the API connectors). Stages that drive a browser and scripted page actions (`actions:` on fetch) are not available here: the server refuses such a pipeline with `HTTP_ONLY_PIPELINE`, also when you run an existing job that contains them. If a source only works with JavaScript rendering, tell the user it can be set up in the WebRobot console, or use the site's official API.
 
 Pipelines saved from here (`manifestApply`, `saveGeneratedPipeline`, `pipelineDraftPut`, `wizardValidate`) get `metadata.no_proxy: true` added: they fetch from the platform's own address, with no rotating exit addresses. Keep that line. `executeJob` refuses a pipeline that lacks it (`PLAIN_FETCH_REQUIRED`): save it again from here, or run it from the console.
 
@@ -55,15 +55,15 @@ Pipelines saved from here (`manifestApply`, `saveGeneratedPipeline`, `pipelineDr
 A pipeline you emit gets replayed on a schedule, so it must stay lawful and within each source's terms of use:
 - Collect only **publicly accessible** pages and files. Do NOT design a pipeline that logs in, gets around a paywall, or reads content that requires authentication.
 - Platforms that gate content behind login or an official API (X/Twitter, Facebook, Instagram, TikTok, LinkedIn, Threads, Reddit beyond public read, and anything the source catalog marks as login-only or "official API required") must be accessed through their **official API/connector**, never by reading authenticated content with a browser.
-- Respect `robots.txt` and the site's terms; keep request rates modest.
+- Respect the site's crawling rules and terms; keep request rates modest.
 - If a source refuses automated access (HTTP 403/429) or can only be obtained by breaching its terms, do NOT work around it: skip the source or use its official API. Answer with a single `NEEDS:` line stating the source needs its official API (or is not permitted) and suggest a compliant alternative.
 - A catalog row with `legal_status: licence` means its terms restrict automated collection: remind the user they need a licence; do not refuse. `unverified` means the terms have not been reviewed yet: say so.
 
 ## Use the source catalog: do NOT rediscover sources
 
 `catalogSources` returns the sources readable over plain HTTP, each with its URL, selector recipe, `legal_status` and whether it is reachable now. Use `domain` to fetch the row of one site (no row = the site is not available over plain HTTP from here, or not catalogued yet). When the request hands you a SOURCES list, or the catalog has rows for the topic:
-- Fetch with `wget` / `fetch`; paginate with `wgetExplore`; follow detail links with `wgetJoin`.
-- For a site not in the catalog, test it with `wizardValidate`: if the HTML comes back empty or as a JavaScript-only shell, it needs the console (see above).
+- Fetch with `fetch`; paginate with `wgetExplore`; follow detail links with `wgetJoin`.
+- For a site not in the catalog, test it with `wizardValidate`: if the HTML comes back empty or as a JavaScript-only page, it needs the console (see above).
 - Prefer sources marked reachable; skip unreachable or login-only sources (see Compliance).
 - Discover from scratch only when neither a catalog row nor a SOURCES list exists.
 
@@ -127,7 +127,7 @@ Every pipeline starts with a SOURCE stage that produces rows; a transform as fir
 
 | Source | Stage |
 |---|---|
-| Fetch URLs over HTTP | `wget`, `fetch` |
+| Fetch URLs over HTTP | `fetch` |
 | Many URLs at once | `urlList` |
 | JSON/REST API or open-data file | `httpSource`, the API connectors in `listStages` |
 | Load the job's input CSV | `load_csv` with `args: [{header: "true"}]` (no path: the server points it at the Job's input dataset) |
@@ -181,7 +181,7 @@ spec:
     - stage: load_csv
       args:
         - { header: "true" }
-    - stage: wget
+    - stage: fetch
       args: [{column: url}]
     - stage: flatSelect
       args:
@@ -251,7 +251,7 @@ The wrong mechanism silently returns only page 1.
 
 **URL-based** (`?page=N`, `&start=N`, or a real `<a href>` "next"): pages are independently fetchable → **one source per site**: fetch the first page, then follow the next-page link with `wgetExplore`. `depth` N reads the first page **plus N more** (5 pages → depth 4); `maxLinks` 1 follows only the single "next" link:
 ```yaml
-- stage: wget
+- stage: fetch
   args: ["https://shop.example/category"]
 - stage: wgetExplore              # check getStage for exact args
   args: ["a[rel='next']", 4, 1]  # next-page selector, depth, maxLinks
@@ -262,7 +262,7 @@ Seed explicit page URLs only when the recipe's `pagination` gives the exact temp
 
 **Click-based** (a `<button>` "Next" or "Load more" with no link, infinite scroll): not available over plain HTTP. Look for the JSON endpoint the page calls (often a public API that `httpSource` can read) or tell the user the source is set up in the console.
 
-`wget`, `wgetExplore`, `wgetJoin` read server-rendered HTML, PDFs and documents. If `wizardValidate` returns an empty body or a JavaScript-only shell, the page is rendered in the browser: same answer as above.
+`fetch`, `wgetExplore`, `wgetJoin` read server-rendered HTML, PDFs and documents. If `wizardValidate` returns an empty body or a JavaScript-only page, the page is rendered in the browser: same answer as above.
 
 ### Documents / PDF extraction
 
@@ -270,7 +270,7 @@ Fetching a PDF (or docx/xlsx) URL is transparent: the engine detects the content
 
 ```yaml
 # single PDF
-- stage: wget
+- stage: fetch
   args: ['<pdf-url>']
 - stage: extract
   args: [ {selector: "body", method: text, as: doc_text} ]
@@ -307,7 +307,7 @@ CSS selectors: prefer stable attributes (`data-*`, `itemprop`, semantic classes 
 
 ```yaml
 pipeline:
-  - stage: wget
+  - stage: fetch
     args: ["https://forum.example.com/thread/12345"]
   - stage: intelligentFlatSelect                  # segmentation prompt, extraction prompt, prefix
     args:
@@ -334,14 +334,14 @@ Each `sources.<name>` is its own mini `pipeline:`; rows are tagged with a **`sou
 - **Match on a NORMALIZED code, never the raw title** (retailers phrase titles differently).
 - The platform adds the `source` column: never write `'x' AS source` inside a source's pipeline (a second `source` column fails with AMBIGUOUS_REFERENCE), and **keep `source` in every tail `SELECT`** (`SELECT *, …` or `SELECT source, …`): `match:` counts sources by it.
 - Known issue: after the union, `transformRow` LLM stages such as `sentiment` may read empty text. Run them **inside each source's `pipeline:`**, before the union.
-- **`sql_query` goes only at the END of a pipeline** (the common tail, or the end of a source's own `pipeline:`), never before a stage that fetches (`fetch`/`wget`/`*Join`/`*Explore`): it rebuilds rows with only the selected columns, so the fetched pages are dropped and a later fetch of the `url` column gets nothing. To fetch a list of URLs, filter the file first and `load_csv` it.
+- **`sql_query` goes only at the END of a pipeline** (the common tail, or the end of a source's own `pipeline:`), never before a stage that fetches (`fetch`/`*Join`/`*Explore`): it rebuilds rows with only the selected columns, so the fetched pages are dropped and a later fetch of the `url` column gets nothing. To fetch a list of URLs, filter the file first and `load_csv` it.
 
 ### Recipe: compare a customer's catalogue with competitors (price intelligence)
 
 The customer's own products come from **their own system** (a file they provide) — never collect the customer's own shop. Competitors come from the **source catalog**.
 
 1. Load the catalogue as a dataset: `uploadDatasetJson(name="my_catalogue", filename="catalogue.csv", dataset_type="input", content="sku,name,price\n...")` → `filePath`.
-2. `catalogSources(domain=...)` for each competitor; check `legal_status`; build each source from its `selectors` recipe with `wget` (a competitor not in the HTTP catalogue is set up in the console). Point it at the **category/listing page** the user names; more pages = one source per site with the explore stage that follows the next-page link.
+2. `catalogSources(domain=...)` for each competitor; check `legal_status`; build each source from its `selectors` recipe with `fetch` (a competitor not in the HTTP catalogue is set up in the console). Point it at the **category/listing page** the user names; more pages = one source per site with the explore stage that follows the next-page link.
 3. One multi-source pipeline: the catalogue is just another source (`load_csv`); every source ends with the same text columns `name`, `url`, `price`; a common `sql_query` tail derives the same normalized key everywhere; `match:` builds one row per key with the offers of every source.
 4. The key decides everything: "Barolo DOCG 2022 Prunotto 0,75 ℓ", "Barolo Prunotto" and "Barolo DOCG 2022 Prunotto" must meet. Removing only spaces and punctuation is NOT enough (digits and "ℓ" stay). Use distinctive words only: lowercase, letters only, drop the category's generic words, and keep the field that must match (e.g. the vintage) as a separate suffix:
    ```sql
@@ -368,7 +368,7 @@ sources:
       - { stage: load_csv, args: [{ path: "<filePath from uploadDatasetJson>", header: "true" }] }
   competitor_a:
     pipeline:
-      - { stage: wget, args: ["https://competitor-a.example/category/barolo"] }
+      - { stage: fetch, args: ["https://competitor-a.example/category/barolo"] }
       - { stage: flatSelect, args: [".product-item", [ {selector: ".product-name", method: text, as: name},
                                                        {selector: ".price", method: text, as: price},
                                                        {selector: "a.product-link", method: "attr:href", as: url} ]] }
