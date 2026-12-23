@@ -63,7 +63,7 @@ Don't pass `catalog` or `schema`. `getTableColumns` / `listTables` need real tab
 
 ### `queryDatasetByTask`: the output of one run
 
-`queryDatasetByTask(taskId, sql="SELECT ... FROM {table} ...", limit)`. `{table}` (or `${table}`) becomes the task's output table; only that table may be read, CTEs over it are allowed. An empty `sql` selects all columns. If the output isn't indexed yet it is indexed first; 412 `NOT_INDEXED` means that failed.
+`queryDatasetByTask(taskId, sql="SELECT ... FROM {table} ...", limit)`. `{table}` becomes the task's output table; only that table may be read, CTEs over it are allowed. An empty `sql` selects all columns. If the output isn't indexed yet it is indexed first; 412 `NOT_INDEXED` means that failed.
 
 Response: `{taskId, datasetId, datasetName, tableName, query:{success,columns,data,rowCount,...}}`.
 

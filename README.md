@@ -19,32 +19,16 @@ It bundles:
 - The hosted **WebRobot MCP server** `https://mcp-data.webrobot.eu/mcp`, which exposes
   the WebRobot API as typed tools Claude calls directly.
 
-The plugin lives in [`plugins/webrobot/`](plugins/webrobot/) (`.claude-plugin/plugin.json`
-+ `skills/` + README).
+The plugin lives in [plugins/webrobot](plugins/webrobot/).
 
 ---
 
-## Install
+## Connect
 
-```
-/plugin marketplace add WebRobot-Ltd/claude-code-webrobot-skills
-/plugin install webrobot@webrobot
-```
-
-Claude Code connects the `webrobot` MCP server declared in `plugin.json`. Nothing to
-install locally.
-
-## Configure credentials
-
-The MCP server authenticates every call with your **WebRobot API key**, sent as the
-`X-API-Key` header. Claude Code asks for it when the plugin is enabled (the plugin's
-**WebRobot API key** option, stored as a secret); change it later from `/plugin` →
-`webrobot`.
-
-Create the key in the console under **Developer → API → Request New API Key**; the value
-is the key id and the secret joined by a colon. Everything the key does is scoped to the
-key's organization and role. Check the connection with `/mcp`, then ask Claude "who am I
-on WebRobot?" (the `webrobot-setup` skill).
+Enable the plugin from the Claude plugin directory. Claude asks for your **WebRobot API key**: create it in
+the WebRobot console under **Developer → API → Request New API Key**; the value is the key id and the secret
+joined by a colon. Everything the key does is scoped to the key's organization and role. Then ask Claude
+"who am I on WebRobot?" (the `webrobot-setup` skill checks the connection).
 
 **What you can ask once it is connected:**
 
@@ -78,18 +62,6 @@ on WebRobot?" (the `webrobot-setup` skill).
   no paywalls; social platforms through their official APIs).
 - Anything that spends money (runs, fine-tuning, model serving, publishing) is confirmed
   with you first.
-
----
-
-## Repository layout
-
-```
-.claude-plugin/marketplace.json  Marketplace manifest (lists plugins/webrobot)
-plugins/webrobot/                The plugin
-  .claude-plugin/plugin.json     Plugin manifest (userConfig api_key + MCP server)
-  README.md
-  skills/<name>/SKILL.md         The 9 skills
-```
 
 ## License
 

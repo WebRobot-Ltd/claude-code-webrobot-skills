@@ -8,7 +8,7 @@ user-invocable: true
 # WebRobot App Hosting (preview)
 
 A **system** is described by one `SystemArchitecture` manifest: its components and which of them talk to each other.
-WebRobot compiles it to Kubernetes and applies it to the system's cluster, which runs on the cloud credential of the
+WebRobot compiles it to Kubernetes and applies it to the system's cluster, which runs on the cloud account of the
 user's provider. For data pipelines use `webrobot-pipeline`; for AI-agent web apps use `webrobot-app-builder`.
 
 **Preview**: publishing is open to enabled organizations only. The cloud provider bills the cluster's servers and disks
@@ -28,7 +28,7 @@ to the user.
 1. `hostingDescribeSystem` (with a `preset` if one fits) to get the schema and plan limits.
 2. Write the manifest.
 3. `hostingValidateSystem`; fix every error, and list for the user the values a person must enter.
-4. Ask the user for the **cloud credential id**. The user creates and manages cloud credentials in the WebRobot console
+4. Ask the user for the **id of the connected cloud account** (`credentialId`). The user connects cloud accounts in the WebRobot console
    (https://www.webrobot.eu); this plugin cannot list or create them. Never ask for or print a provider token.
 5. Show the user what will change and **ask for confirmation**, then `hostingPublishSystem`.
 6. `hostingClusterStatus` until the pods are ready.

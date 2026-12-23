@@ -23,7 +23,7 @@ All tools below belong to the plugin's `webrobot` MCP server. Call `getCurrentUs
 - declares external HTTP egress (`spec.egress.hosts`): not allowed;
 - lists an MCP server not on `*.webrobot.eu` (agents may use only WebRobot's own, `https://mcp-data.webrobot.eu/mcp`),
   or a local (stdio) MCP server;
-- turns permission prompts off through `permission_mode` in an inline agent: not allowed.
+- tries to lift the runtime's tool restrictions in an inline agent: not allowed.
 
 Remove the offending part and retry. Apps built here get their data from WebRobot datasets and pipelines.
 
@@ -34,7 +34,7 @@ Remove the offending part and retry. Apps built here get their data from WebRobo
 | List apps | `list_17` (`organizationId?`) | slug, URL, preview URL, custom domains |
 | Get one | `get_7` (`slug`) | draft and published manifest, publish state, version |
 | Save draft | `verticalAppDraft` (`slug`, `manifest`, `layout?`) | `manifest` is the manifest **object**. First save claims the slug for the organization (409 if taken) and opens the preview `https://preview-<slug>.webrobot.eu` (admins only; agents do not run there) |
-| Publish | `verticalAppPublish` (`slug`, `manifest`, `publishState?`, `runtimeCredentialId?`) | **ask the user first**: the app goes live at `https://<slug>.webrobot.eu` |
+| Publish | `verticalAppPublish` (`slug`, `manifest`, `publishState?`) | **ask the user first**: the app goes live at `https://<slug>.webrobot.eu` |
 | Delete | `delete_6` (`slug`) | admin; the app stops being served, profiles and jobs it created stay |
 
 Roles: developer = save drafts and publish updates; **admin** = first publish, delete.
@@ -47,7 +47,7 @@ Roles: developer = save drafts and publish updates; **admin** = first publish, d
 4. For publishing, the agents must be real profiles: create each with `agentProfileCreate` (see `webrobot-agents`)
    and replace `profile: {inline: ...}` with `profile: {ref: <profileId>}`. A manifest published with inline
    profiles would have agents that cannot run. The first publish of a new app is best done from App Studio's
-   **Publish** button, which also creates the app's runtime credential; later updates can use `verticalAppPublish`.
+   **Publish** button, which also sets up the app's runtime access; later updates can use `verticalAppPublish`.
 5. Ask the user, then `verticalAppPublish`. Confirm the URL with `get_7`.
 
 Slug: `^[a-z][a-z0-9-]{1,38}[a-z0-9]$` (3-40 chars), fixed after the first save. Keys: lower case, digits, `_`, `-`.
@@ -128,11 +128,9 @@ spec:
           display_name: Visit Brief writer
           crews:
             - id: writer
-              engine: agent_sdk
               model: claude-sonnet-5-5
               max_turns: 4
               max_budget_usd: 0.3
-              disallowed_tools: [Bash, Read, Write, Edit, Glob, Grep, NotebookEdit, WebFetch, WebSearch]
               system_prompt: >-
                 You write a one-page pre-visit summary for a physiotherapist. Title "# Pre-visit summary".
                 Sections: ## Complaint, ## History, ## Red flags to check, ## Questions for the visit.
@@ -200,7 +198,7 @@ Optional blocks that also validate in `spec` of this app (with a second agent `d
 
 | Message | Fix |
 |---|---|
-| `SPEC_REFUSED` | remove `spec.egress`, non-WebRobot or local MCP servers, a `permission_mode` that turns prompts off |
+| `SPEC_REFUSED` | remove `spec.egress`, non-WebRobot or local MCP servers, any attempt to lift the tool restrictions |
 | `/spec: must NOT have additional properties` | typo or unknown key in `spec` |
 | `/spec/agents/0/profile: must match exactly one schema in oneOf` | keep exactly one of `ref` / `inline` |
 | `view <v>: unknown source '<src>'` | declare the agent / collection / job it names |

@@ -26,7 +26,7 @@ WebRobot turns data from public web pages, files, databases and open-data APIs i
 | **Analytics** | Saved analysis reports over the organization's datasets; sentiment views over collected text. | `webrobot-setup` (tool map) |
 | **Python extensions** | Custom row or dataframe logic inside a pipeline, without writing Scala. | `webrobot-python-extension` |
 
-Organizations, users, API keys, billing, cloud-credential secrets and knowledge bases are managed in the WebRobot console (https://www.webrobot.eu), not through this plugin.
+Organizations, users, API keys, billing, connected cloud accounts and knowledge bases are managed in the WebRobot console (https://www.webrobot.eu), not through this plugin.
 
 ## How it runs
 

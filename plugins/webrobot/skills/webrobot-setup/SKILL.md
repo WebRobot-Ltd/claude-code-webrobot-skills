@@ -14,7 +14,7 @@ The plugin's MCP server is called `webrobot`:
 - URL: `https://mcp-data.webrobot.eu/mcp`
 - Auth header: `X-API-Key`, filled from the plugin's **WebRobot API key** option
 
-Claude Code asks for the key when the plugin is installed or enabled and stores it as a secret. To change it, open `/plugin`, select `webrobot` and edit its configuration, then restart Claude Code. `/mcp` shows whether `webrobot` is connected.
+Claude asks for the key when the plugin is enabled and keeps it in its secure storage. To change it, edit the plugin's **WebRobot API key** option.
 
 The value is the key id and the secret joined by a colon (`key_id:secret`), exactly as the console shows it. The secret alone, or `key_id.secret`, answers 401. Keys are created in the console under **Developer → API**.
 
@@ -82,7 +82,7 @@ Tool names come from the API's operation ids. A `_1`/`_2` suffix marks a differe
 | Run status / logs / cancel | `status` (`eid`), `executionLogs_1` (`eid`, `tail`), `cancel` (`eid`) |
 | Recent runs | `listExecutions` (`limit`) |
 | Schedule (ask first: each run costs credits) | `agentSchedule` (`name`, `cronExpr`, `profileId`, `inputs`, `maxBudgetUsd`, `enabled`); remove with `deleteAgenticSchedule` (`name`) |
-| Webhook triggers (admin) | `listTriggers`, `createTrigger` (`label`, `engine`, `profileId` or `projectId`+`jobId`), `deleteTrigger` (`id`) |
+| External triggers (admin) | `listTriggers`, `createTrigger` (`label`, `engine`, `profileId` or `projectId`+`jobId`), `deleteTrigger` (`id`) |
 | Link a profile to a pipeline agent | `getAgenticProfileLink`, `setAgenticProfileLink`, `listAgentsForProfile`, `getCachedPipeline` |
 
 Agent profiles may list only MCP servers on `*.webrobot.eu`.
@@ -93,7 +93,7 @@ Agent profiles may list only MCP servers on `*.webrobot.eu`.
 | Define a fine-tuning and get its cost ceiling | `manifestValidate` / `manifestApply` with `kind: FineTuning` |
 | Start (after the user confirms the ceiling) / status / list / cancel | `fineTuningStart` (`id`), `fineTuningStatus` (`id`), `fineTuningList`, `fineTuningCancel` (`id`) |
 | Serve an open-weight model or adapter (ask first: hourly cost) | `llmGatewayServe` (`model`, `gpu`, `hours`, `adapter`, `name`) |
-| Served models / stop / token usage | `llmGatewayDeployments`, `llmGatewayStop` (`execution_id`), `llmGatewayUsage` (`hours`) |
+| Served models / stop / usage | `llmGatewayDeployments`, `llmGatewayStop` (`execution_id`), `llmGatewayUsage` (`hours`) |
 
 ### Vertical apps (details: `webrobot-app-builder`)
 | Task | Tool |
@@ -133,12 +133,12 @@ A report row is the archive of an analysis; the analysis itself is an agent run 
 |---|---|
 | How the organization runs (SaaS or BYOC), run preferences, dedicated cluster | `byocStatus` |
 | Choose the cloud account and machines for runs | `byocSetRunPreferences` (`cloud_credential_id`, `vm_count`, `vm_lifecycle`): the three are saved together, so read `byocStatus` first and pass all three; confirm with the user (machines are billed by their provider) |
-| Saved cloud credentials (names only, never secrets) | `getAllCloudCredentials` (`provider`), `getCloudCredentialsByProvider` (`provider`) |
+| Connected cloud accounts (names only) | `getAllCloudCredentials` (`provider`), `getCloudCredentialsByProvider` (`provider`) |
 | Dedicated clusters (read) | `mine_1`, `list_6` (`status`, `license`), `get_1` (`id`), `listNodes` (`id`), `listNetworkNodes` (`id`) |
 
 With BYOC on, `executeJob` needs nothing extra: the run machines are created in the organization's cloud account and removed at the end; expect a few minutes of provisioning before the job starts.
 
-**Not available in this plugin:** API keys, organizations and users, billing and credits, creating or editing cloud credentials (secrets are entered in the console only), knowledge/RAG indexes, external MCP servers and browser sessions are managed in the WebRobot console (https://www.webrobot.eu).
+**Not available in this plugin:** API keys, organizations and users, billing and credits, connecting cloud accounts (done in the console only), knowledge/RAG indexes, external MCP servers and browser sessions are managed in the WebRobot console (https://www.webrobot.eu).
 
 ## 3. End-to-end: a CSV in, a pipeline run, results out
 
@@ -153,7 +153,7 @@ With BYOC on, `executeJob` needs nothing extra: the run machines are created in 
 
 | Symptom | Cause / fix |
 |---|---|
-| **401** on every call | The **WebRobot API key** option is empty, not in `key_id:secret` form, or the key was revoked. Fix it in `/plugin` → `webrobot` and restart. |
+| **401** on every call | The **WebRobot API key** option is empty, not in `key_id:secret` form, or the key was revoked. Fix the plugin's **WebRobot API key** option. |
 | **403** | Role too low (viewers can't create or run), or the resource belongs to another organization. Check `getCurrentUser`. |
 | **404** on something visible in the console | It belongs to another organization (cross-org reads answer 404), or the id is wrong. |
 | **402** on `executeJob` / `agentRun` | Out of credits or plan limit; top up in the console. |

@@ -29,7 +29,7 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 | Dry-run / apply a manifest | `manifestValidate` (`yaml`), `manifestApply` (`yaml`) |
 | Quick save of one pipeline | `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml`, `execute`, `datasetId`) |
 | Pipeline Designer draft slot | `pipelineDraftPut` / `pipelineDraftGet` / `pipelineDraftDelete` (`context: "etl:pipeline-designer"`) |
-| `$column` variables | `inferVariables_1` (`pipeline_yaml`, `dataset_columns`), `applyVariables_1` (`pipeline_name`, `pipeline_yaml`) |
+| Column variables (input dataset columns as arguments) | `inferVariables_1` (`pipeline_yaml`, `dataset_columns`), `applyVariables_1` (`pipeline_name`, `pipeline_yaml`) |
 | Existing pipelines | `getAllAgentsAcrossCategories`, `getAllCategories`, `getAllAgents` (`categoryId`), `getAgentById` (`agentId`) |
 | Projects / jobs | `getAllProjects`, `getProject`, `createProject`, `getProjectJobs`, `getJob_1`, `getJobById`, `addJobToProject`, `updateJob` |
 | Upload input data (CSV) | `uploadDatasetJson` (`name`, `content` or `content_base64`, `filename`, `dataset_type`) |
@@ -130,15 +130,13 @@ Every pipeline starts with a SOURCE stage that produces rows; a transform as fir
 | Fetch URLs over HTTP | `wget`, `fetch` |
 | Many URLs at once | `urlList` |
 | JSON/REST API or open-data file | `httpSource`, the API connectors in `listStages` |
-| Load the job's input CSV | `load_csv` with `path: "${INPUT_CSV_PATH}"` |
+| Load the job's input CSV | `load_csv` with `args: [{header: "true"}]` (no path: the server points it at the Job's input dataset) |
 
-The default SINK is the pipeline-level `output:` block, which writes the run's output dataset:
+The default SINK is the pipeline-level `output:` block, which writes the run's output dataset. Leave it out (or write
+`output: { format: parquet, mode: overwrite }` without a path): the server fills in the run's output location.
 
-```yaml
-output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
-```
-
-`${OUTPUT_PARQUET_PATH}` and `${INPUT_CSV_PATH}` (the Job's input dataset) are injected at run time. Plugin-specific sinks exist (`save_csv`, `save_parquet`, ...); check the catalog. **Do not use `sentiment_save`** in ETL pipelines: the run's parquet output IS the sentiment dataset.
+To pass the value of an input column as a stage argument, write `{column: <name>}` (e.g. `args: [{column: url}]`);
+the server turns it into the engine's column reference. Plugin-specific sinks exist (`save_csv`, `save_parquet`, ...); check the catalog. **Do not use `sentiment_save`** in ETL pipelines: the run's parquet output IS the sentiment dataset.
 
 ## Manifest: the declarative envelope
 
@@ -182,16 +180,15 @@ spec:
   pipeline:
     - stage: load_csv
       args:
-        - { path: "${INPUT_CSV_PATH}", header: "true" }
+        - { header: "true" }
     - stage: wget
-      args: ["$url"]
+      args: [{column: url}]
     - stage: flatSelect
       args:
         - "article.product_pod"
         - - { selector: "h3 a", method: "attr:title", as: "title" }
           - { selector: ".price_color", method: "text", as: "price" }
           - { selector: "h3 a", method: "href", as: "url" }
-  output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 ---
 kind: Project
 metadata:
@@ -227,7 +224,7 @@ Step 3, run: `executeJob` with `{projectId, jobId}` → returns the `executionId
 - `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml` = the spec content with top-level `pipeline:`/`output:`) upserts a pipeline by name; `execute: true` also runs it (`datasetId` optional). Ask the user before `execute: true`: runs cost credits.
 - `pipelineDraftPut` with `context: "etl:pipeline-designer"`, `pipeline_name`, `pipeline_yaml`, `note` puts the YAML in the user's Pipeline Designer draft slot for review before saving; `pipelineDraftGet` reads it back, `pipelineDraftDelete` clears it. Prefer the draft when the user has not explicitly asked to save.
 - Existing pipelines: `getAllAgentsAcrossCategories` or `getAllAgents(categoryId)`, then `getAgentById(agentId)` for the YAML.
-- Turning literals (URLs, search terms) into `$column` variables fed by an input dataset: `inferVariables_1` suggests them, `applyVariables_1` overwrites the saved pipeline's YAML.
+- Turning literals (URLs, search terms) into column variables fed by an input dataset: `inferVariables_1` suggests them, `applyVariables_1` overwrites the saved pipeline's YAML.
 
 ## Run, monitor, read results
 
@@ -319,7 +316,6 @@ pipeline:
       - "c_"
   - stage: sentiment_analyze
     args: ["c_text", "default", 4000]
-output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 ```
 
 When the catalog has a recipe with `detail_segment` for the forum, prefer the deterministic `flatSelect` form over `intelligentFlatSelect`.
@@ -338,11 +334,11 @@ Each `sources.<name>` is its own mini `pipeline:`; rows are tagged with a **`sou
 - **Match on a NORMALIZED code, never the raw title** (retailers phrase titles differently).
 - The platform adds the `source` column: never write `'x' AS source` inside a source's pipeline (a second `source` column fails with AMBIGUOUS_REFERENCE), and **keep `source` in every tail `SELECT`** (`SELECT *, …` or `SELECT source, …`): `match:` counts sources by it.
 - Known issue: after the union, `transformRow` LLM stages such as `sentiment` may read empty text. Run them **inside each source's `pipeline:`**, before the union.
-- **`sql_query` goes only at the END of a pipeline** (the common tail, or the end of a source's own `pipeline:`), never before a stage that fetches (`fetch`/`wget`/`*Join`/`*Explore`): it rebuilds rows with only the selected columns, so the fetched pages are dropped and a later `$url` fetch gets nothing. To fetch a list of URLs, filter the file first and `load_csv` it.
+- **`sql_query` goes only at the END of a pipeline** (the common tail, or the end of a source's own `pipeline:`), never before a stage that fetches (`fetch`/`wget`/`*Join`/`*Explore`): it rebuilds rows with only the selected columns, so the fetched pages are dropped and a later fetch of the `url` column gets nothing. To fetch a list of URLs, filter the file first and `load_csv` it.
 
 ### Recipe: compare a customer's catalogue with competitors (price intelligence)
 
-The customer's own products come from **their own system** (a file or export they provide) — never collect the customer's own shop. Competitors come from the **source catalog**.
+The customer's own products come from **their own system** (a file they provide) — never collect the customer's own shop. Competitors come from the **source catalog**.
 
 1. Load the catalogue as a dataset: `uploadDatasetJson(name="my_catalogue", filename="catalogue.csv", dataset_type="input", content="sku,name,price\n...")` → `filePath`.
 2. `catalogSources(domain=...)` for each competitor; check `legal_status`; build each source from its `selectors` recipe with `wget` (a competitor not in the HTTP catalogue is set up in the console). Point it at the **category/listing page** the user names; more pages = one source per site with the explore stage that follows the next-page link.
@@ -381,7 +377,6 @@ pipeline:
   - stage: sql_query
     args: ["<the key SQL above>"]
 match: { key: match_key, collect: [source, name, price_eur, vintage, url], min_sources: 2 }
-output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 ```
 
 ## Python extensions: inline custom logic
@@ -389,7 +384,7 @@ output: { format: parquet, mode: overwrite, path: "${OUTPUT_PARQUET_PATH}" }
 ```yaml
 pipeline:
   - stage: load_csv
-    args: [{path: "${INPUT_CSV_PATH}", header: "true"}]
+    args: [{header: "true"}]
   - stage: python_row_transform:my_transform
     args: []
 python_extensions:
@@ -413,7 +408,7 @@ python_extensions:
 - **Ask before anything recurring or costly** (`setProjectSchedule`, large crawls).
 - A source that refuses access is out of scope: skip it or use its official API.
 
-## On $ARGUMENTS
+## When invoked with a request
 
 - A YAML path: read it, validate it (`manifestValidate`), offer to fix, apply, or run.
 - A description: check `catalogSources`, call `suggestStages_1`, read each stage with `getStage`, build, validate, apply, run, and show results.

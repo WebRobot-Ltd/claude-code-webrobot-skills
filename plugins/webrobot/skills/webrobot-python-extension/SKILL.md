@@ -61,7 +61,7 @@ metadata:
 spec:
   pipeline:
     - stage: load_csv
-      args: [{ path: "${INPUT_CSV_PATH}", header: "true" }]
+      args: [{ header: "true" }]
     - stage: python_row_transform:parse_price
       args: []
   python_extensions:

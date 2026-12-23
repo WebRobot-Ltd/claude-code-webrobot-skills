@@ -52,7 +52,7 @@ spec:
     engine: runpod
     gpu: ["NVIDIA RTX A5000", "NVIDIA RTX 4000 Ada Generation", "NVIDIA RTX A4000"]   # tried in order when out of stock
     hours: 0.5                # hard cap per stage; the cost ceiling is computed from it
-    # credential: <RunPod credential id>  (only for organizations that pay RunPod directly)
+    # (organizations that pay RunPod directly also name their connected RunPod account here; see the tool description)
   evaluate: true              # base model vs adapter on the validation split (exact match, F1)
 ```
 
@@ -66,7 +66,7 @@ Text models only (LLMs and small language models).
 
 1. `manifestValidate` → show the user the **cost ceiling** (`ceilingUsd`, `ceilingCredits`) and the payer it returns. Never quote your own estimate.
 2. `manifestApply` → `id`. Applying starts nothing.
-3. Only after the user confirms the spend: `fineTuningStart(id)`. Organizations on credits are refused if the balance does not cover the ceiling; organizations that pay RunPod directly need `compute.credential`.
+3. Only after the user confirms the spend: `fineTuningStart(id)`. Organizations on credits are refused if the balance does not cover the ceiling; organizations that pay RunPod directly name their connected RunPod account in `compute` (see the tool description).
 4. Poll `fineTuningStatus(id)` (the platform advances it by itself; do not restart it): `pending` → `etl` → `preparing` → `training` → `evaluating` → `completed` | `failed` | `cancelled`. `metrics.preparation` has the example counts, `metrics.training` the loss before/after and the adapter path (`output`), `metrics.evaluation` the base vs adapter scores; `metrics.waitingForGpu` while no GPU is free.
 5. Report the evaluation honestly: if the adapter does not beat the base model, say so.
 6. `fineTuningCancel(id)` stops it; time already used is charged.
