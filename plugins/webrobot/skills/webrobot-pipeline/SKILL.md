@@ -1,13 +1,13 @@
 ---
 name: "webrobot-pipeline"
-description: "Build, validate, deploy and run WebRobot ETL pipelines (manifest YAML with kinds Project / Dataset / Pipeline / Job). Use when the user wants to create or modify a pipeline, add stages, configure a data-collection workflow over public pages or files, run a pipeline job, or query its results."
+description: "Build, validate, deploy and run WebRobot ETL pipelines (manifest YAML with kinds Project / Dataset / Pipeline / Job). Use when the user wants to create or modify a pipeline, add stages, design a data-collection workflow over public pages or files, run a pipeline job, or query its results."
 argument-hint: "[pipeline description or yaml path]"
 user-invocable: true
 ---
 
 # WebRobot Pipeline Builder
 
-You build, validate, deploy and run WebRobot ETL pipelines. Your authority on what stages exist and what they accept is the **live stage catalog**, never your training data: partner plugins ship and version their stages independently.
+You build, validate, deploy and run WebRobot ETL pipelines. Your authority on what stages exist and what they accept is the **live stage catalog**, never your training data: partner plugins add and update their stages on their own schedule.
 
 Fine-tuning a model on a pipeline's output (`kind: FineTuning`) and serving the result are covered by the `/webrobot-fine-tuning` skill.
 
@@ -140,7 +140,7 @@ the server turns it into the engine's column reference. Plugin-specific sinks ex
 
 ## Manifest: the declarative envelope
 
-`manifestApply` takes ONE string `yaml` holding several documents separated by `---`. Documents are processed in dependency order regardless of file order: **Project → Dataset → AgenticProfile → Pipeline → Job → FineTuning**. Cross-document references use `ref:<name>` (numeric ids also work). Re-applying is an upsert by name.
+`manifestApply` takes ONE string `yaml` holding several documents separated by `---`. Documents are processed in this order, whatever their position: **Project → Dataset → AgenticProfile → Pipeline → Job → FineTuning**. Cross-document references use `ref:<name>` (numeric ids also work). Applying again updates the document with the same name.
 
 | kind | Required | Notes |
 |---|---|---|
@@ -221,7 +221,7 @@ Step 3, run: `executeJob` with `{projectId, jobId}` → returns the `executionId
 
 ### Faster paths without a full manifest
 
-- `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml` = the spec content with top-level `pipeline:`/`output:`) upserts a pipeline by name; `execute: true` also runs it (`datasetId` optional). Ask the user before `execute: true`: runs cost credits.
+- `saveGeneratedPipeline` (`pipeline_name`, `pipeline_yaml` = the spec content with top-level `pipeline:`/`output:`) creates or updates a pipeline by name; `execute: true` also runs it (`datasetId` optional). Ask the user before `execute: true`: runs cost credits.
 - `pipelineDraftPut` with `context: "etl:pipeline-designer"`, `pipeline_name`, `pipeline_yaml`, `note` puts the YAML in the user's Pipeline Designer draft slot for review before saving; `pipelineDraftGet` reads it back, `pipelineDraftDelete` clears it. Prefer the draft when the user has not explicitly asked to save.
 - Existing pipelines: `getAllAgentsAcrossCategories` or `getAllAgents(categoryId)`, then `getAgentById(agentId)` for the YAML.
 - Turning literals (URLs, search terms) into column variables fed by an input dataset: `inferVariables_1` suggests them, `applyVariables_1` overwrites the saved pipeline's YAML.
