@@ -18,7 +18,7 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 | Purpose | Tool (params) |
 |---|---|
 | Who am I / check the connection | `getCurrentUser` |
-| List / filter stages | `listStages` (`plugin_id`, `stage_name`, `plugin_type`) |
+| List / filter stages | `listStages` (by stage name or kind) |
 | One stage: args, description, YAML example | `getStage` (`name` or `stage_name`, aliases accepted) |
 | Search stages | `listStages_1` (`search`, `category`, `type`) |
 | Stage suggestions from an intent | `suggestStages_1` (`intent`) |
@@ -87,21 +87,7 @@ Every pipeline runs on the platform's default **Spark** engine (distributed, on 
 
 ## The stage catalog is the source of truth
 
-Discover stages with `listStages` (filter by `plugin_id`, `stage_name`, or `plugin_type`: `etl`, `api`, `spark_stage`, `spark_action`, `spark_resolver`, `spark_mixed`) and read one stage's arguments with `getStage`. Entries look like:
-
-```json
-{
-  "stage_name": "sentiment_analyze",
-  "plugin_id": "sentimental-plugin-etl",
-  "plugin_type": "spark_stage",
-  "arg_schema": [
-    { "name": "text_field", "type": "string",  "required": true },
-    { "name": "model",      "type": "string",  "required": false, "default": "default" },
-    { "name": "max_chars",  "type": "integer", "required": false, "default": "4000" }
-  ],
-  "description": "..."
-}
-```
+Discover stages with `listStages` (filter by stage name or by kind) and read one stage's arguments with `getStage`. Each entry gives the stage name, its kind, a description and `arg_schema`: the list of its arguments, each with a name, a type, whether it is required and its default. For example the sentiment stage `sentiment_analyze` takes `text_field` (text, required), then `model` (text, optional) and `max_chars` (number, optional), in this order.
 
 The order of `arg_schema` (or `args` in `getStage` output) IS the positional order.
 
@@ -155,12 +141,7 @@ Note the asymmetry: a Pipeline uses `metadata.category`, a Job uses `metadata.pr
 
 ### Complete working example: Dataset → Pipeline → Project → Job
 
-Step 1, upload the input rows (a `kind: Dataset` document alone has no data). Call `uploadDatasetJson`:
-
-```json
-{ "name": "demo-seed-urls", "dataset_type": "input", "filename": "seed.csv",
-  "content": "url\nhttps://books.toscrape.com/catalogue/page-1.html\nhttps://books.toscrape.com/catalogue/page-2.html\n" }
-```
+Step 1, upload the input rows (a `kind: Dataset` document alone has no data): call `uploadDatasetJson` with `name` = `demo-seed-urls`, `dataset_type` = `input`, a CSV file name, and `content` = a `url` header line followed by one start URL per line (for example two listing pages of the books.toscrape.com sandbox).
 
 Step 2, `manifestApply` with this `yaml`:
 
@@ -340,7 +321,7 @@ Each `sources.<name>` is its own mini `pipeline:`; rows are tagged with a **`sou
 
 The customer's own products come from **their own system** (a file they provide) — never collect the customer's own shop. Competitors come from the **source catalog**.
 
-1. Load the catalogue as a dataset: `uploadDatasetJson(name="my_catalogue", filename="catalogue.csv", dataset_type="input", content="sku,name,price\n...")` → `filePath`.
+1. Load the catalogue as a dataset: `uploadDatasetJson` with `name` = `my_catalogue`, `dataset_type` = `input` and the CSV rows (`sku`, `name`, `price` columns) as `content`; it returns the stored path of the data.
 2. `catalogSources(domain=...)` for each competitor; check `legal_status`; build each source from its `selectors` recipe with `fetch` (a competitor not in the HTTP catalogue is set up in the console). Point it at the **category/listing page** the user names; more pages = one source per site with the explore stage that follows the next-page link.
 3. One multi-source pipeline: the catalogue is just another source (`load_csv`); every source ends with the same text columns `name`, `url`, `price`; a common `sql_query` tail derives the same normalized key everywhere; `match:` builds one row per key with the offers of every source.
 4. The key decides everything: "Barolo DOCG 2022 Prunotto 0,75 ℓ", "Barolo Prunotto" and "Barolo DOCG 2022 Prunotto" must meet. Removing only spaces and punctuation is NOT enough (digits and "ℓ" stay). Use distinctive words only: lowercase, letters only, drop the category's generic words, and keep the field that must match (e.g. the vintage) as a separate suffix:
@@ -365,7 +346,7 @@ The customer's own products come from **their own system** (a file they provide)
 sources:
   catalogue:
     pipeline:
-      - { stage: load_csv, args: [{ path: "<filePath from uploadDatasetJson>", header: "true" }] }
+      - { stage: load_csv, args: [{ path: "<stored path returned by uploadDatasetJson>", header: "true" }] }
   competitor_a:
     pipeline:
       - { stage: fetch, args: ["https://competitor-a.example/category/barolo"] }
