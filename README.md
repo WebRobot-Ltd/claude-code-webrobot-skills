@@ -4,9 +4,6 @@
 
 ### Turn Claude Code into a data engineer — build data pipelines, query the datasets, run agents on them, all by conversation.
 
-[![MCP](https://img.shields.io/badge/MCP-server-7c4fb5)](https://mcp-data.webrobot.eu/mcp)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-5b54ec)](https://github.com/WebRobot-Ltd/claude-code-webrobot-skills)
-[![Docs](https://img.shields.io/badge/docs-webrobot.eu-333)](https://docs.webrobot.eu)
 
 </div>
 
