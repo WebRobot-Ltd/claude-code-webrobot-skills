@@ -258,7 +258,7 @@ Fetching a PDF (or docx/xlsx) URL is transparent: the engine detects the content
 
 # an index page → many .pdf links, all HTTP
 - stage: wgetExplore            # check getStage for exact args
-  args: ['<index-url>', 'a[href$=".pdf"]', 1]
+  args: ['<listing page address>', 'a[href$=".pdf"]', 1]
 - stage: wgetJoin
   args: ['a[href$=".pdf"]']
 - stage: extract
@@ -293,7 +293,7 @@ pipeline:
   - stage: intelligentFlatSelect                  # segmentation prompt, extraction prompt, prefix
     args:
       - "each user comment block on this forum thread"
-      - "author username as author, comment text as text, post timestamp ISO-8601 as post_timestamp, permalink as post_url"
+      - "author name as author, comment text as text, post timestamp ISO-8601 as post_timestamp, permalink as post_url"
       - "c_"
   - stage: sentiment_analyze
     args: ["c_text", "default", 4000]
