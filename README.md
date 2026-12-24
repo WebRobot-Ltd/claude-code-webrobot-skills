@@ -26,8 +26,8 @@ The plugin lives in [plugins/webrobot](plugins/webrobot/).
 ## Your WebRobot account
 
 You sign in with your WebRobot account: Claude opens the WebRobot sign-in page, you choose Connect,
-and Claude works in your organization with your role. There is no key to copy, and you can disconnect
-Claude at any time from your profile in the WebRobot console. Ask Claude "who am I on WebRobot?" to see the organization it works in.
+and Claude works in your organization with your role. You can disconnect Claude at any time from your
+profile in the WebRobot console. Prefer an API key? Enter it in the plugin's optional **WebRobot API key** field. Ask Claude "who am I on WebRobot?" to see the organization it works in.
 
 **What you can ask:**
 

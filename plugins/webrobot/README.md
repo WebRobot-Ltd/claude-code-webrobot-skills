@@ -8,8 +8,9 @@ WebRobot's cloud or on your own (BYOC).
 
 The plugin is a set of skills plus the hosted WebRobot MCP server `https://mcp-data.webrobot.eu/mcp`.
 You need a WebRobot account: Claude opens the WebRobot sign-in page and, after you choose Connect,
-works in your organization with your role. There is no key to copy. You can disconnect Claude at any
-time from your profile in the WebRobot console.
+works in your organization with your role. You can disconnect Claude at any time from your
+profile in the WebRobot console. Leave the plugin's **WebRobot API key** field empty to sign in; fill it
+(`key_id:secret`, from **Developer → API**) only if you prefer an API key.
 
 Ask Claude "who am I on WebRobot?": the `webrobot-setup` skill shows your organization and role.
 

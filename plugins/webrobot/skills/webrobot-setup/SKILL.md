@@ -12,9 +12,9 @@ user-invocable: true
 The plugin's MCP server is called `webrobot`:
 
 - URL: `https://mcp-data.webrobot.eu/mcp`
-- Access: the user signs in with their WebRobot account
+- Access: the user signs in with their WebRobot account, or fills the plugin's optional **WebRobot API key** option (`key_id:secret`)
 
-Claude opens the WebRobot sign-in page in the browser; the user logs in and chooses Connect. No key is copied or stored in the plugin. The user can disconnect Claude from their profile in the WebRobot console, and connect again by signing in again.
+Claude opens the WebRobot sign-in page in the browser; the user logs in and chooses Connect. With the **WebRobot API key** option empty, Claude Code asks for the sign-in from `/mcp` → webrobot. The user can disconnect Claude from their profile in the WebRobot console, and connect again by signing in again.
 
 **Scope:** the access is for one organization, the user's; every tool lists, creates and queries only that organization's resources. The user's role (viewer < developer < admin) decides what may be changed.
 
@@ -151,7 +151,7 @@ With BYOC on, `executeJob` needs nothing extra: the run machines are created in 
 
 | Symptom | Cause / fix |
 |---|---|
-| **401** on every call | The user has not signed in, or disconnected Claude in the console. Ask them to connect WebRobot again and sign in. |
+| **401** on every call | The user has not signed in, or disconnected Claude in the console: ask them to connect WebRobot again and sign in. If they use the **WebRobot API key** option, the key is wrong or revoked: correct it, or empty it to sign in. |
 | **403** | Role too low (viewers can't create or run), or the resource belongs to another organization. Check `getCurrentUser`. |
 | **404** on something visible in the console | It belongs to another organization (cross-org reads answer 404), or the id is wrong. |
 | **402** on `executeJob` / `agentRun` | Out of credits or plan limit; top up in the console. |
