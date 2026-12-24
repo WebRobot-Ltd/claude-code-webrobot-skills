@@ -1,7 +1,7 @@
 {
   "name": "webrobot",
   "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps, app hosting (preview) and BYOC run settings, through the authenticated WebRobot MCP",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "author": {
     "name": "WebRobot Ltd",
     "email": "support@webrobot.eu",
@@ -10,7 +10,7 @@
   "homepage": "https://webrobot.eu",
   "repository": "https://github.com/WebRobot-Ltd/claude-code-webrobot-skills",
   "license": "MIT",
-  "icon": "./.claude-plugin/icon.png",
+  "icon": ".claude-plugin/icon.png",
   "privacyPolicyUrl": "https://www.webrobot.eu/trust/privacy",
   "keywords": [
     "webrobot",
