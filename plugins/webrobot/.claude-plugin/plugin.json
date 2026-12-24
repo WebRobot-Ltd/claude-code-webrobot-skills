@@ -10,7 +10,7 @@
   "homepage": "https://webrobot.eu",
   "repository": "https://github.com/WebRobot-Ltd/claude-code-webrobot-skills",
   "license": "MIT",
-  "icon": ".claude-plugin/icon.png",
+  "icon": "./icon.png",
   "privacyPolicyUrl": "https://www.webrobot.eu/trust/privacy",
   "keywords": [
     "webrobot",
