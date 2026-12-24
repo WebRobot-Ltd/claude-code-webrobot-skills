@@ -1,6 +1,6 @@
 ---
 name: "webrobot-setup"
-description: "Connect Claude Code to WebRobot and find the right MCP tool for a task. Covers the API key (the plugin's \"WebRobot API key\" option), verifying the connection with getCurrentUser, and a task-to-tool map (projects and jobs, pipelines, datasets and SQL, agents, fine-tuning and LLM gateway, vertical apps, app hosting, sentiment, analytics reports) with exact tool names. Use first when the user is getting started, when a WebRobot tool call fails with 401/403/404, or when you don't know which tool covers a task."
+description: "Connect Claude to WebRobot and find the right MCP tool for a task. Covers signing in, verifying the connection with getCurrentUser, and a task-to-tool map (projects and jobs, pipelines, datasets and SQL, agents, fine-tuning and LLM gateway, vertical apps, app hosting, sentiment, analytics reports) with exact tool names. Use first when the user is getting started, when a WebRobot tool call fails with 401/403/404, or when you don't know which tool covers a task."
 argument-hint: "[what to set up or do, e.g. \"connect my account\" or \"which tool runs a job\"]"
 user-invocable: true
 ---
@@ -12,17 +12,15 @@ user-invocable: true
 The plugin's MCP server is called `webrobot`:
 
 - URL: `https://mcp-data.webrobot.eu/mcp`
-- Auth header: `X-API-Key`, filled from the plugin's **WebRobot API key** option
+- Access: the user signs in with their WebRobot account
 
-Claude asks for the key when the plugin is enabled and keeps it in its secure storage. To change it, edit the plugin's **WebRobot API key** option.
+Claude opens the WebRobot sign-in page in the browser; the user logs in and chooses Connect. No key is copied or stored in the plugin. The user can disconnect Claude from their profile in the WebRobot console, and connect again by signing in again.
 
-The value is the key id and the secret joined by a colon (`key_id:secret`), exactly as the console shows it. The secret alone, or `key_id.secret`, answers 401. Keys are created in the console under **Developer → API**.
-
-**Scope:** a key belongs to one organization; every tool lists, creates and queries only that organization's resources. The key's role (viewer < developer < admin) decides what it may change.
+**Scope:** the access is for one organization, the user's; every tool lists, creates and queries only that organization's resources. The user's role (viewer < developer < admin) decides what may be changed.
 
 ### Verify
 
-Call `getCurrentUser` (no parameters). It returns the user, organization and role behind the key. Always do this first: if the organization is wrong, the wrong key is configured.
+Call `getCurrentUser` (no parameters). It returns the user, organization and role of the signed-in user. Always do this first: if the organization is wrong, the user signed in with another account.
 
 ## 2. Task → tool map
 
@@ -153,7 +151,7 @@ With BYOC on, `executeJob` needs nothing extra: the run machines are created in 
 
 | Symptom | Cause / fix |
 |---|---|
-| **401** on every call | The **WebRobot API key** option is empty, not in `key_id:secret` form, or the key was revoked. Fix the plugin's **WebRobot API key** option. |
+| **401** on every call | The user has not signed in, or disconnected Claude in the console. Ask them to connect WebRobot again and sign in. |
 | **403** | Role too low (viewers can't create or run), or the resource belongs to another organization. Check `getCurrentUser`. |
 | **404** on something visible in the console | It belongs to another organization (cross-org reads answer 404), or the id is wrong. |
 | **402** on `executeJob` / `agentRun` | Out of credits or plan limit; top up in the console. |

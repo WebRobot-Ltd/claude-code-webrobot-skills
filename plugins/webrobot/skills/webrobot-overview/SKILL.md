@@ -32,7 +32,7 @@ Organizations, users, API keys, billing, connected cloud accounts and knowledge 
 
 - Pipelines run on **Apache Spark** on Kubernetes, for volumes one machine cannot hold.
 - Agent runs, model training and model serving run as isolated jobs; GPU work runs on rented GPUs for the duration of the job only.
-- Every organization is isolated: an API key sees and changes only its own organization's data.
+- Every organization is isolated: Claude sees and changes only the data of the organization you signed in with.
 
 ## Delivery modes
 

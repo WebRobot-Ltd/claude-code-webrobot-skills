@@ -1,7 +1,7 @@
 {
   "name": "webrobot",
   "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps, app hosting (preview) and BYOC run settings, through the authenticated WebRobot MCP",
-  "version": "0.5.11",
+  "version": "0.6.0",
   "author": {
     "name": "WebRobot Ltd",
     "email": "support@webrobot.eu",
@@ -20,21 +20,10 @@
     "mcp",
     "fine-tuning"
   ],
-  "userConfig": {
-    "api_key": {
-      "type": "string",
-      "title": "WebRobot API key",
-      "description": "Your WebRobot API key as key_id:secret (Console → Developer → API → Request New API Key). It is scoped to one organization.",
-      "sensitive": true
-    }
-  },
   "mcpServers": {
     "webrobot": {
       "type": "http",
-      "url": "https://mcp-data.webrobot.eu/mcp",
-      "headers": {
-        "X-API-Key": "${user_config.api_key}"
-      }
+      "url": "https://mcp-data.webrobot.eu/mcp"
     }
   }
 }

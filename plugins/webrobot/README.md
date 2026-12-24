@@ -7,17 +7,17 @@ serve them; publish vertical apps; host your own containers (preview); and run i
 WebRobot's cloud or on your own (BYOC).
 
 The plugin is a set of skills plus the hosted WebRobot MCP server `https://mcp-data.webrobot.eu/mcp`.
-You need a WebRobot API key (`key_id:secret`): create one in the WebRobot console under
-**Developer → API → Request New API Key**. Everything the key does stays inside its organization and
-is limited by its role.
+You need a WebRobot account: Claude opens the WebRobot sign-in page and, after you choose Connect,
+works in your organization with your role. There is no key to copy. You can disconnect Claude at any
+time from your profile in the WebRobot console.
 
-Ask Claude "who am I on WebRobot?": the `webrobot-setup` skill shows the key's organization and role.
+Ask Claude "who am I on WebRobot?": the `webrobot-setup` skill shows your organization and role.
 
 ## Skills
 
 | Skill | Use it for |
 |---|---|
-| `webrobot-setup` | Connecting, checking the key, finding the right tool for a task |
+| `webrobot-setup` | Connecting, checking the account, finding the right tool for a task |
 | `webrobot-overview` | What the platform does and how its parts fit together |
 | `webrobot-pipeline` | Writing, validating and running pipelines (stages, selectors, multi-source match) |
 | `webrobot-datasets` | Uploading and querying datasets with SQL |
@@ -40,7 +40,7 @@ Ask Claude "who am I on WebRobot?": the `webrobot-setup` skill shows the key's o
 ## Data handling
 
 The plugin has no code of its own: it is a set of skills and the address of the hosted WebRobot MCP
-server. Requests go to WebRobot with your key; the data stays in your WebRobot organization.
+server. Requests go to WebRobot with the access you gave Claude when you signed in; the data stays in your WebRobot organization.
 Privacy policy: https://www.webrobot.eu/trust/privacy
 
 ## License

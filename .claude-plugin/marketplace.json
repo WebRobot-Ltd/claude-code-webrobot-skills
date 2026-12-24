@@ -12,7 +12,7 @@
       "name": "webrobot",
       "source": "./plugins/webrobot",
       "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps, app hosting (preview) and BYOC run settings, through the authenticated WebRobot MCP",
-      "version": "0.5.11",
+      "version": "0.6.0",
       "homepage": "https://webrobot.eu",
       "repository": "https://github.com/WebRobot-Ltd/claude-code-webrobot-skills",
       "license": "MIT"
