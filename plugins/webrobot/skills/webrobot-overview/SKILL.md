@@ -48,12 +48,13 @@ BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the cu
 
 | Plan | Price | Highlights |
 |------|-------|-----------|
-| **Starter** | €9 | Lightweight engine, scheduled web monitors, a conversational agent for site and Telegram grounded on the customer's documents. |
-| **Growth** (SaaS or BYOC) | €99 | Any source on distributed Spark, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, email support. |
-| **Pro** (SaaS or BYOC) | €299 | More capacity, multi-agent teams, Python extensions and plugins, business-hours support. |
+| **Starter** (SaaS or BYOC) | €9 | The same platform as every plan: distributed Spark and the lightweight engine, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, a conversational agent for site and Telegram. Up to 5 VMs at a time. |
+| **Growth** (SaaS or BYOC) | €29 | Everything in Starter, up to 15 VMs at a time. |
+| **Pro** (SaaS or BYOC) | €99 | Everything in Growth, up to 50 VMs at a time, multi-agent teams, Python extensions and plugins. |
+| **Managed Kubernetes** (coming soon) | €35 per node | Not launched yet, waiting list open. On the customer's cloud: minimum 3 nodes. On WebRobot's cloud: plus the nodes at cost +30%. |
 | **BYOC Hard / dedicated cluster** | On request | No public price. |
 
-SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
+Prices exclude VAT; current prices and conditions are at https://www.webrobot.eu/pricing. SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
 
 ## Access
 
