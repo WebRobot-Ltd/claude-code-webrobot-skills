@@ -92,7 +92,8 @@ Re-infer with the wizard only when the data shows the **selectors drifted**. Sep
 
 ## Execution engine
 
-By default a pipeline runs on the **Spark** engine (distributed, on Kubernetes): crawling, extraction, SQL, Python extensions, LLM and ML stages. Spark needs machines: the customer's Hetzner token or, where enabled, the customer's own computer.
+By default a pipeline runs on the **Spark** engine (distributed, on Kubernetes): crawling, extraction, SQL, Python extensions, LLM and ML stages. Spark needs machines: the customer's Hetzner token or, where enabled, the customer's own computer. With neither, or by choice, an administrator can use WebRobot's machines paid with credits
+(`byocUseCreditMachines`, or the box in Cloud Credentials): off by default; say the cost and get a clear yes before turning it on.
 
 `executeJob` also takes `engine` for work that does not need a cluster. It runs on WebRobot's servers, so no machine is created and
 no Hetzner token is needed, but it is paid in credits by every plan, BYOC and trial included: 7 credits (€0.07) for each started hour of a run
