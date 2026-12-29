@@ -7,20 +7,20 @@ serve them; publish vertical apps; host your own containers (preview); and run i
 WebRobot's cloud or on your own (BYOC).
 
 The plugin is a set of skills plus the hosted WebRobot MCP server `https://mcp-pro.webrobot.eu/mcp`.
-You need a WebRobot API key (`key_id:secret`): create one in the WebRobot console under
-**Developer → API → Request New API Key**. Everything the key does stays inside its organization and
-is limited by its role.
+Sign in with your WebRobot account, or use a WebRobot API key (`key_id:secret`, from the console under
+**Developer → API → Request New API Key**). Everything stays inside your organization and is limited
+by your role.
 
 ## Install
 
 ```
-/plugin marketplace add WebRobot-Ltd/claude-code-webrobot-skills
+/plugin marketplace add https://github.com/WebRobot-Ltd/claude-code-webrobot-skills.git#full
 /plugin install webrobot@webrobot
 ```
 
-Claude Code asks for your **WebRobot API key** when the plugin is enabled. The key is stored as a
-secret and sent only to the WebRobot MCP server. Check the connection with `/mcp` (the `webrobot`
-server should be connected), then ask Claude "who am I on WebRobot?" — the `webrobot-setup` skill
+The `#full` picks this complete version; without it you get the standard one. Leave the **WebRobot API
+key** option empty and sign in from `/mcp` → `webrobot`, or enter a key: it is stored as a secret and
+sent only to the WebRobot MCP server. Then ask Claude "who am I on WebRobot?" — the `webrobot-setup` skill
 verifies the key and your organization.
 
 ## Install in OpenClaw

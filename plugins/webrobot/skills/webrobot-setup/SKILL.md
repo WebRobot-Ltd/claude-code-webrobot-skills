@@ -12,9 +12,9 @@ user-invocable: true
 The plugin's MCP server is called `webrobot`:
 
 - URL: `https://mcp-pro.webrobot.eu/mcp`
-- Auth header: `X-API-Key`, filled from the plugin's **WebRobot API key** option
+- Access: the user signs in with their WebRobot account, or fills the plugin's optional **WebRobot API key** option (`key_id:secret`, sent as `X-API-Key`)
 
-Claude Code asks for the key when the plugin is installed or enabled and stores it as a secret. To change it, open `/plugin`, select `webrobot` and edit its configuration, then restart Claude Code. `/mcp` shows whether `webrobot` is connected.
+With the **WebRobot API key** option empty, Claude Code asks for the sign-in from `/mcp` → webrobot. To use a key, open `/plugin`, select `webrobot` and edit its configuration, then restart Claude Code. `/mcp` shows whether `webrobot` is connected.
 
 The value is the key id and the secret joined by a colon (`key_id:secret`), exactly as the console shows it. The secret alone, or `key_id.secret`, answers 401. Keys are created in the console under **Developer → API**.
 
@@ -39,8 +39,8 @@ Tool names come from the API's operation ids. A `_1`/`_2` suffix marks a differe
 | **Run a job** | `executeJob` (`projectId`, `jobId`) → `executionId` |
 | Wait for the end | `waitForExecution` (`projectId`, `jobId`, `executionId`, `timeoutSec` ≤ 45, `logTail`); repeat until `terminal: true`. On success it returns `taskId` and `outputDatasetId`. |
 | Status / logs | `getExecutionStatus_1`, `getExecutionLogs_1`, `getJobLogs` |
-| Stop | `stopJob` (all runs of a job), `cancelExecution_2` (one execution) |
-| Tasks of a job / one task | `getAllTasks` (`projectId`, `jobId`), `getOne_1` (`taskId`) |
+| Stop | `stopJob` (all runs of a job), `cancelJobExecution` (one execution) |
+| Tasks of a job / one task | `getAllTasks` (`projectId`, `jobId`), `getTaskById` (`taskId`) |
 | Latest successful output | `getLatestJobOutput` (`projectId`, `jobId`), `getLatestPipelineOutput` (`pipeline` name) |
 | Schedule a project | `setProjectSchedule` (`projectId`, `cronSchedule`, `enabled`, `timezone`, `jobId`), `getProjectSchedule` |
 | Metrics | `getJobMetrics`, `getProjectMetrics`, `getTaskMetrics` |
@@ -98,10 +98,10 @@ Agent profiles may list only MCP servers on `*.webrobot.eu`.
 ### Vertical apps (details: `webrobot-app-builder`)
 | Task | Tool |
 |---|---|
-| List / get | `list_17`, `get_7` (`slug`) |
+| List / get | `listVerticalApps`, `getVerticalApp` (`slug`) |
 | Save a draft (creates the app, preview at `https://preview-<slug>.webrobot.eu`) | `verticalAppDraft` (`slug`, `manifest`, `layout`) |
 | Publish at `https://<slug>.webrobot.eu` (ask first) | `verticalAppPublish` (`slug`, `manifest`, `publishState`) |
-| Delete (admin) | `delete_6` (`slug`) |
+| Delete (admin) | `deleteVerticalApp` (`slug`) |
 
 
 ### App hosting (details: `webrobot-app-hosting`)
@@ -134,7 +134,7 @@ A report row is the archive of an analysis; the analysis itself is an agent run 
 | How the organization runs (SaaS or BYOC), run preferences, dedicated cluster | `byocStatus` |
 | Choose the cloud account and machines for runs | `byocSetRunPreferences` (`cloud_credential_id`, `vm_count`, `vm_lifecycle`): the three are saved together, so read `byocStatus` first and pass all three; confirm with the user (machines are billed by their provider) |
 | Saved cloud credentials (names only, never secrets) | `getAllCloudCredentials` (`provider`), `getCloudCredentialsByProvider` (`provider`) |
-| Dedicated clusters (read) | `mine_1`, `list_6` (`status`, `license`), `get_1` (`id`), `listNodes` (`id`), `listNetworkNodes` (`id`) |
+| Dedicated clusters (read) | `getMyDedicatedCluster`, `listDedicatedClusters` (`status`, `license`), `getDedicatedCluster` (`id`), `listNodes` (`id`), `listNetworkNodes` (`id`) |
 
 With BYOC on, `executeJob` needs nothing extra: the run machines are created in the organization's cloud account and removed at the end; expect a few minutes of provisioning before the job starts.
 
@@ -153,7 +153,7 @@ With BYOC on, `executeJob` needs nothing extra: the run machines are created in 
 
 | Symptom | Cause / fix |
 |---|---|
-| **401** on every call | The **WebRobot API key** option is empty, not in `key_id:secret` form, or the key was revoked. Fix it in `/plugin` → `webrobot` and restart. |
+| **401** on every call | The user has not signed in (`/mcp` → webrobot), or the **WebRobot API key** option is not in `key_id:secret` form or was revoked: correct it, or empty it to sign in. |
 | **403** | Role too low (viewers can't create or run), or the resource belongs to another organization. Check `getCurrentUser`. |
 | **404** on something visible in the console | It belongs to another organization (cross-org reads answer 404), or the id is wrong. |
 | **402** on `executeJob` / `agentRun` | Out of credits or plan limit; top up in the console. |

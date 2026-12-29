@@ -30,19 +30,23 @@ The plugin lives in [`plugins/webrobot/`](plugins/webrobot/) (`.claude-plugin/pl
 ## Install
 
 ```
-/plugin marketplace add WebRobot-Ltd/claude-code-webrobot-skills
+/plugin marketplace add https://github.com/WebRobot-Ltd/claude-code-webrobot-skills.git#full
 /plugin install webrobot@webrobot
 ```
+
+The `#full` at the end picks this complete version (browser and rotating exits, for enabled
+organizations); without it you get the standard one. If you already added the standard
+marketplace, remove it first: `/plugin marketplace remove webrobot`.
 
 Claude Code connects the `webrobot` MCP server declared in `plugin.json`. Nothing to
 install locally.
 
 ## Configure credentials
 
-The MCP server authenticates every call with your **WebRobot API key**, sent as the
-`X-API-Key` header. Claude Code asks for it when the plugin is enabled (the plugin's
-**WebRobot API key** option, stored as a secret); change it later from `/plugin` →
-`webrobot`.
+Leave the plugin's **WebRobot API key** option empty and sign in with your WebRobot account:
+`/mcp` → `webrobot` opens the WebRobot sign-in page. To use an **API key** instead, enter it in
+that option (stored as a secret, sent as the `X-API-Key` header); change it later from
+`/plugin` → `webrobot`.
 
 Create the key in the console under **Developer → API → Request New API Key**; the value
 is the key id and the secret joined by a colon. Everything the key does is scoped to the
