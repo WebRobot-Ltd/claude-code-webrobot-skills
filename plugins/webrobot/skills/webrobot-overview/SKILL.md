@@ -56,6 +56,15 @@ BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the cu
 
 Prices exclude VAT; current prices and conditions are at https://www.webrobot.eu/pricing. SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
 
+### Accounts, credits and the €1 trial
+
+- **SaaS:** WebRobot provides the machines and the other resources; each run is paid from prepaid credits.
+- **BYOC, including the €1 trial:** runs use the cloud and AI accounts the customer connects in the console, and those providers bill the customer directly.
+
+**Credits instead of your own resources and keys.** BYOC and trial customers can buy credits, pay as you go, when they prefer not to use their own: WebRobot's machines then replace their Hetzner account, once an administrator turns that option on; WebRobot's residential proxy replaces their DataImpulse account; and the light engines, always paid in credits, need no Hetzner account at all. The AI model is the exception: on BYOC and on the trial, agents still use the customer's own model key. Credits are bought in the console. State the cost first and never start a paid run without a clear yes.
+
+**The €1 trial** lasts up to 3 months and does not renew by itself. In return the customer reports every problem **as soon as they find it**, with **Report a problem** in the WebRobot console. When a run fails or a result looks wrong for a trial customer, remind them to report it and offer to write the report: what they did, what they expected, what happened. Never put access keys or personal data in it.
+
 ## Access
 
 - **MCP**: the plugin's `webrobot` server (`https://mcp-pro.webrobot.eu/mcp`); setup and task map in `webrobot-setup`.
