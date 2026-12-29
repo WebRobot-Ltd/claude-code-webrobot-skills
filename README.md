@@ -25,9 +25,9 @@ The plugin lives in [plugins/webrobot](plugins/webrobot/).
 
 ## Your WebRobot account
 
-You sign in with your WebRobot account: Claude opens the WebRobot sign-in page, you choose Connect,
-and Claude works in your organization with your role. You can disconnect Claude at any time from your
-profile in the WebRobot console. Prefer an API key? Enter it in the plugin's optional **WebRobot API key** field. Ask Claude "who am I on WebRobot?" to see the organization it works in.
+The plugin works with a WebRobot API key, created in the WebRobot console under
+**Developer → API → Request New API Key**. Everything the key does is scoped to the key's organization
+and role. Ask Claude "who am I on WebRobot?" to see the organization it works in.
 
 **What you can ask:**
 
@@ -42,7 +42,7 @@ profile in the WebRobot console. Prefer an API key? Enter it in the plugin's opt
 
 | Slash command | What it covers |
 | --- | --- |
-| `/webrobot-setup` | Check the account and organization, task → tool map. Start here. |
+| `/webrobot-setup` | Check the key and organization, task → tool map. Start here. |
 | `/webrobot-overview` | What the platform does and how its parts fit together. |
 | `/webrobot-pipeline` | Build, validate, apply and run pipeline manifests: stage catalog, positional `args`, pagination, extraction, multi-source match. |
 | `/webrobot-datasets` | Upload data, SQL over datasets and run outputs. |
