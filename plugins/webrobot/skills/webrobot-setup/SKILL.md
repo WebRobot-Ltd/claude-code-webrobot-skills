@@ -24,6 +24,18 @@ The value is the key id and the secret joined by a colon (`key_id:secret`), exac
 
 Call `getCurrentUser` (no parameters). It returns the user, organization and role behind the key. Always do this first: if the organization is wrong, the wrong key is configured.
 
+### Before the first run: the customer's own accounts (BYOC and trial)
+
+Work runs on the customer's own accounts, and each provider bills the customer directly. Check with `byocStatus` how the organization runs and with `getAllCloudCredentials` that these are connected:
+
+| What | Needed for |
+|---|---|
+| Hetzner | The machines of pipelines and agents. Not needed for Spark jobs when the organization uses its own computer. |
+| A model provider | Agents. Claude for the ready-made ones; Together AI, OpenAI or Groq for the ones built for their models. |
+| DataImpulse, or usage credits | The proxy, only for public pages that must be read from a given country. |
+
+If one is missing, say which one and what it is for, and send the user to Cloud Credentials in the WebRobot console. Never ask for a key in the chat. `409 trial_credentials_required` on a run means the same: its `missing` list names what to connect.
+
 ## 2. Task → tool map
 
 Tool names come from the API's operation ids. A `_1`/`_2` suffix marks a different endpoint, not a version: use the names exactly as written here.
