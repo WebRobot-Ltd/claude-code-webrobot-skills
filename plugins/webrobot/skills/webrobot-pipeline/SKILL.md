@@ -92,7 +92,15 @@ Re-infer with the wizard only when the data shows the **selectors drifted**. Sep
 
 ## Execution engine
 
-Every pipeline runs on the platform's default **Spark** engine (distributed, on Kubernetes): crawling, extraction, SQL, Python extensions, LLM and ML stages. `executeJob` takes only `projectId` and `jobId`; there are no engine or infrastructure options to pass.
+By default a pipeline runs on the **Spark** engine (distributed, on Kubernetes): crawling, extraction, SQL, Python extensions, LLM and ML stages. Spark needs machines: the customer's Hetzner token or, where enabled, the customer's own computer.
+
+`executeJob` also takes `engine` for work that does not need a cluster. No machine is created and no Hetzner token is needed:
+
+- `"analytics"`: data already collected or uploaded (`load_csv`, `load_parquet`, `load_json`, `sql_query`, `filter`, `dedup`, `python_row_transform`). The data must fit in memory. **Prefer it for small files**, and when a job is refused because the Hetzner token is missing.
+- `"scrapy"`: collection only (`wget`, `visit`, `explore`, joins, `flatSelect`, `extract`).
+- `"hybrid"`: both in one run.
+
+A stage the engine does not support is refused by name: use Spark for that pipeline.
 
 ## The stage catalog is the source of truth
 
