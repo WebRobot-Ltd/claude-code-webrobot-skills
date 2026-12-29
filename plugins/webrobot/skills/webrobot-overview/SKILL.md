@@ -54,7 +54,7 @@ BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the cu
 | **Managed Kubernetes** (coming soon) | €35 per node | Not launched yet, waiting list open. On the customer's cloud: minimum 3 nodes. On WebRobot's cloud: plus the nodes at cost +30%. |
 | **BYOC Hard / dedicated cluster** | On request | No public price. |
 
-Prices exclude VAT; current prices and conditions are at https://www.webrobot.eu/pricing. SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
+Prices exclude VAT; current prices and conditions are on the pricing page of the WebRobot site. SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
 
 ### Accounts, credits and the €1 trial
 
