@@ -31,11 +31,11 @@ Remove the offending part and retry. Apps built here get their data from WebRobo
 
 | Action | Tool | Notes |
 |---|---|---|
-| List apps | `list_17` (`organizationId?`) | slug, URL, preview URL, custom domains |
-| Get one | `get_7` (`slug`) | draft and published manifest, publish state, version |
+| List apps | `listVerticalApps` (`organizationId?`) | slug, URL, preview URL, custom domains |
+| Get one | `getVerticalApp` (`slug`) | draft and published manifest, publish state, version |
 | Save draft | `verticalAppDraft` (`slug`, `manifest`, `layout?`) | `manifest` is the manifest **object**. First save claims the slug for the organization (409 if taken) and opens the preview `https://preview-<slug>.webrobot.eu` (admins only; agents do not run there) |
 | Publish | `verticalAppPublish` (`slug`, `manifest`, `publishState?`) | **ask the user first**: the app goes live at `https://<slug>.webrobot.eu` |
-| Delete | `delete_6` (`slug`) | admin; the app stops being served, profiles and jobs it created stay |
+| Delete | `deleteVerticalApp` (`slug`) | admin; the app stops being served, profiles and jobs it created stay |
 
 Roles: developer = save drafts and publish updates; **admin** = first publish, delete.
 
@@ -48,7 +48,7 @@ Roles: developer = save drafts and publish updates; **admin** = first publish, d
    and replace `profile: {inline: ...}` with `profile: {ref: <profileId>}`. A manifest published with inline
    profiles would have agents that cannot run. The first publish of a new app is best done from App Studio's
    **Publish** button, which also sets up the app's runtime access; later updates can use `verticalAppPublish`.
-5. Ask the user, then `verticalAppPublish`. Confirm the URL with `get_7`.
+5. Ask the user, then `verticalAppPublish`. Confirm the URL with `getVerticalApp`.
 
 Slug: `^[a-z][a-z0-9-]{1,38}[a-z0-9]$` (3-40 chars), fixed after the first save. Keys: lower case, digits, `_`, `-`.
 

@@ -37,8 +37,8 @@ Tool names come from the API's operation ids. A `_1`/`_2` suffix marks a differe
 | **Run a job** | `executeJob` (`projectId`, `jobId`) → `executionId` |
 | Wait for the end | `waitForExecution` (`projectId`, `jobId`, `executionId`, `timeoutSec` ≤ 45, `logTail`); repeat until `terminal: true`. On success it returns `taskId` and `outputDatasetId`. |
 | Status / logs | `getExecutionStatus_1`, `getExecutionLogs_1`, `getJobLogs` |
-| Stop | `stopJob` (all runs of a job), `cancelExecution_2` (one execution) |
-| Tasks of a job / one task | `getAllTasks` (`projectId`, `jobId`), `getOne_1` (`taskId`) |
+| Stop | `stopJob` (all runs of a job), `cancelJobExecution` (one execution) |
+| Tasks of a job / one task | `getAllTasks` (`projectId`, `jobId`), `getTaskById` (`taskId`) |
 | Latest successful output | `getLatestJobOutput` (`projectId`, `jobId`), `getLatestPipelineOutput` (`pipeline` name) |
 | Schedule a project | `setProjectSchedule` (`projectId`, `cronSchedule`, `enabled`, `timezone`, `jobId`), `getProjectSchedule` |
 | Metrics | `getJobMetrics`, `getProjectMetrics`, `getTaskMetrics` |
@@ -96,10 +96,10 @@ Agent profiles may list only MCP servers on `*.webrobot.eu`.
 ### Vertical apps (details: `webrobot-app-builder`)
 | Task | Tool |
 |---|---|
-| List / get | `list_17`, `get_7` (`slug`) |
+| List / get | `listVerticalApps`, `getVerticalApp` (`slug`) |
 | Save a draft (creates the app, preview at `https://preview-<slug>.webrobot.eu`) | `verticalAppDraft` (`slug`, `manifest`, `layout`) |
 | Publish at `https://<slug>.webrobot.eu` (ask first) | `verticalAppPublish` (`slug`, `manifest`, `publishState`) |
-| Delete (admin) | `delete_6` (`slug`) |
+| Delete (admin) | `deleteVerticalApp` (`slug`) |
 
 
 ### App hosting (details: `webrobot-app-hosting`)
@@ -132,7 +132,7 @@ A report row is the archive of an analysis; the analysis itself is an agent run 
 | How the organization runs (SaaS or BYOC), run preferences, dedicated cluster | `byocStatus` |
 | Choose the cloud account and machines for runs | `byocSetRunPreferences` (`cloud_credential_id`, `vm_count`, `vm_lifecycle`): the three are saved together, so read `byocStatus` first and pass all three; confirm with the user (machines are billed by their provider) |
 | Connected cloud accounts (names only) | `getAllCloudCredentials` (`provider`), `getCloudCredentialsByProvider` (`provider`) |
-| Dedicated clusters (read) | `mine_1`, `list_6` (`status`, `license`), `get_1` (`id`), `listNodes` (`id`), `listNetworkNodes` (`id`) |
+| Dedicated clusters (read) | `getMyDedicatedCluster`, `listDedicatedClusters` (`status`, `license`), `getDedicatedCluster` (`id`), `listNodes` (`id`), `listNetworkNodes` (`id`) |
 
 With BYOC on, `executeJob` needs nothing extra: the run machines are created in the organization's cloud account and removed at the end; expect a few minutes of provisioning before the job starts.
 

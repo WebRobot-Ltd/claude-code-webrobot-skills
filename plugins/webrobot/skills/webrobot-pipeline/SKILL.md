@@ -41,7 +41,7 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 | SQL on a run's output | `queryDatasetByTask` (`taskId`, `sql` with `{table}`, `limit`, `offset`) |
 | SQL across datasets | `executeQuery` (`sql` with `[<datasetId>]`, `limit`, `offset`) |
 | Metrics | `getJobMetrics`, `getTaskMetrics`, `getProjectMetrics` |
-| Stop / cancel | `stopJob` (`projectId`, `jobId`), `cancelExecution_2` (`projectId`, `jobId`, `executionId`) |
+| Stop / cancel | `stopJob` (`projectId`, `jobId`), `cancelJobExecution` (`projectId`, `jobId`, `executionId`) |
 | Recurring runs | `getProjectSchedule`, `setProjectSchedule` (`projectId`, `cronSchedule`, `enabled`, `jobId`) — each run costs credits: ask first |
 
 ## Plain HTTP only (READ FIRST)
@@ -214,7 +214,7 @@ Step 3, run: `executeJob` with `{projectId, jobId}` → returns the `executionId
 3. On failure read `getExecutionLogs_1` (`podType` driver/executor, `tail`) or `getJobLogs`, and fix the pipeline: wrong arg positions, unknown column names (`UNRESOLVED_COLUMN`), empty fetches.
 4. Tasks: `getAllTasks(projectId, jobId)` lists runs with their output dataset; `getLatestJobOutput` / `getLatestPipelineOutput(pipeline)` jump to the last successful one. `getDatasetInfoByTask` returns the table and columns.
 5. SQL: `queryDatasetByTask` with `taskId` and `sql: "SELECT title, price FROM {table} LIMIT 50"` (`{table}` = the task's output table, read-only). Across datasets by id: `executeQuery` with `SELECT * FROM [1234] LIMIT 10`. Page large results with `limit` / `offset`.
-6. Stop with `stopJob` (all active executions) or `cancelExecution_2` (one).
+6. Stop with `stopJob` (all active executions) or `cancelJobExecution` (one).
 
 ## Workflow for building a pipeline
 
