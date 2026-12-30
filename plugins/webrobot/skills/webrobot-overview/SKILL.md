@@ -20,7 +20,7 @@ WebRobot turns data from public web pages, files, databases and open-data APIs i
 | **Pipeline Designer** | ETL pipelines (manifest YAML) built from a conversation, validated on a sample and run as jobs on distributed Spark. | `webrobot-pipeline` |
 | **Datasets** | Uploaded inputs and job outputs, queryable with SQL. | `webrobot-datasets` |
 | **Agent Studio** | AI agents (agent profiles) that work on the organization's datasets with WebRobot's own tools; run on demand with a budget, on a schedule, or after a job finishes. | `webrobot-agents` |
-| **Fine-tuning & model serving** | LoRA/QLoRA fine-tuning of open-weight models on a dataset, evaluation against the base model, and serving the result behind an OpenAI-compatible gateway. | `webrobot-fine-tuning` |
+| **Fine-tuning & model serving** | LoRA/QLoRA fine-tuning of open-weight models on a dataset, evaluation against the base model, and serving the result behind an OpenAI-compatible gateway. Training is part of the Business plan. | `webrobot-fine-tuning` |
 | **App Builder** | Generates a vertical app from a description (declarative manifest + runtime) and publishes it at `<slug>.webrobot.eu`. | `webrobot-app-builder` |
 | **App Hosting** (preview) | Containers and Kubernetes apps on a dedicated cluster in the customer's cloud account, described by a manifest. | `webrobot-app-hosting` |
 | **Analytics** | Saved analysis reports over the organization's datasets; sentiment views over collected text. | `webrobot-setup` (tool map) |
@@ -51,7 +51,7 @@ BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the cu
 | **Starter** (SaaS or BYOC) | €9 | Distributed Spark and the lightweight engine, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, a conversational agent for site and Telegram. One VM at a time. Limits: 1 background agent, 2 projects, 3 pipelines, 100 job runs a month, 1 published app. |
 | **Growth** (SaaS or BYOC) | €29 | Everything in Starter, up to 4 VMs at a time. Limits: 5 background agents, 10 projects, 20 pipelines, 1,000 job runs a month, 3 published apps. |
 | **Pro** (SaaS or BYOC) | €99 | Everything in Growth, up to 15 VMs at a time, multi-agent teams, Python extensions and plugins. Python extensions. Limits: 20 background agents, 50 projects, 100 pipelines, 10,000 job runs a month, 10 published apps. |
-| **Business** (SaaS or BYOC) | €169 | Everything in Pro, up to 28 VMs at a time. On request for now: https://www.webrobot.eu/contact No limit on agents, projects, pipelines and job runs; 30 published apps. |
+| **Business** (SaaS or BYOC) | €169 | Everything in Pro, up to 28 VMs at a time. On request for now: https://www.webrobot.eu/contact No limit on agents, projects, pipelines and job runs; 30 published apps. The only plan with training of your own models (fine-tuning); GPUs are paid separately. |
 | **Managed Kubernetes** (coming soon) | €35 per node | Not launched yet, waiting list open. On the customer's cloud: minimum 3 nodes. On WebRobot's cloud: plus the nodes at cost +30%. |
 | **BYOC Hard / dedicated cluster** | On request | No public price. |
 
