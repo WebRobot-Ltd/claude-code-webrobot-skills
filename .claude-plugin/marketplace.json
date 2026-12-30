@@ -11,8 +11,8 @@
     {
       "name": "webrobot",
       "source": "./plugins/webrobot",
-      "description": "WebRobot AI Lab for Claude Code — data pipelines over public sources, datasets and SQL, agents that run on your data, fine-tuning and serving open-weight models, vertical apps, app hosting (preview) and BYOC run settings, through the authenticated WebRobot MCP",
-      "version": "0.6.9",
+      "description": "Describe a business goal in plain words and Claude gets it done with WebRobot: it collects data from public web pages, open data and your own files, answers your questions about it, puts AI agents to work on it on a schedule, and turns the result into an app for your team or your customers. Follow competitors' prices, tenders and market trends, clean up a catalogue, or launch a data product of your own. Runs on WebRobot's European cloud or on your own, and asks you before spending money.",
+      "version": "0.6.10",
       "homepage": "https://webrobot.eu",
       "repository": "https://github.com/WebRobot-Ltd/claude-code-webrobot-skills",
       "license": "MIT"

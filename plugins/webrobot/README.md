@@ -1,6 +1,22 @@
 # WebRobot AI Lab — plugin for Claude Code
 
-Drive the [WebRobot](https://webrobot.eu) data and agent platform from Claude: build and run data
+Tell Claude what your business needs to know, and [WebRobot](https://webrobot.eu) collects the data, answers your
+questions, keeps agents watching it and turns it into an app you can share. You describe the goal; there is no data
+team to hire and no servers to run.
+
+**What you can ask, as you would ask a colleague:**
+
+| If you... | Say |
+|---|---|
+| sell products | *"Every morning compare my catalogue with these three shops and list where I am more expensive."* |
+| look for clients or public contracts | *"Each Monday collect the new EU tenders on cloud and AI, compare them with what we offer and show me the best ten."* |
+| buy from suppliers | *"Here are the price lists of this year and last year: which items went up more than 5%?"* |
+| run sales or operations | *"Load this CSV and show the ten customers whose orders dropped most since last quarter."* |
+| follow a sector | *"Collect the news and vacancies of these companies every day, and write me one page on Friday with what changed."* |
+| want to launch a data product | *"Turn this dataset into an app with search, charts and a monthly subscription."* |
+| answer many customers | *"Fine-tune a small open model on these support tickets and tell me if it beats the base model."* |
+
+In detail, from Claude you can: build and run data
 pipelines over public web pages, files and open-data APIs; query the datasets they produce; design,
 run and schedule agents that work on those datasets; fine-tune open-weight models on your data and
 serve them; publish vertical apps; host your own containers (preview); and run it all on
