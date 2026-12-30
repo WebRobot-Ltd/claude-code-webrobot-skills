@@ -10,6 +10,13 @@
 
 </div>
 
+<div align="center">
+<img src="assets/demo.gif" width="880" alt="Claude Code with the WebRobot plugin finds open public tenders that fit a software house and scores them in a table">
+
+<sub>A real session, cut and sped up: open public tenders scored against a company profile, from TED and ANAC open data.
+<a href="https://media.webrobot.eu/sparklogs-web/media/usecase-public-tenders-claude-code.mp4">Watch the longer video</a>.</sub>
+</div>
+
 > You describe the goal, Claude does the work on [WebRobot](https://webrobot.eu): no data team to hire and no servers to run.
 
 **What it is good for**
@@ -61,6 +68,16 @@ marketplace, remove it first: `/plugin marketplace remove webrobot`.
 
 Claude Code connects the `webrobot` MCP server declared in `plugin.json`. Nothing to
 install locally.
+
+## Request access
+
+You need a WebRobot account in an organization enabled for the complete version: it is included with a paid plan
+and with the trial. Accounts open by invitation:
+**[request yours with the code `GITHUB`](https://www.webrobot.eu/register?ref=GITHUB)**.
+
+> **Trial: €1 for up to 3 months.** Write *"€1 trial"* in the request. It runs in your own cloud account, and your
+> cloud and AI model costs stay with your providers. Nothing renews by itself. Places are limited and we choose the
+> participants; the full conditions are on the [request page](https://www.webrobot.eu/register?ref=GITHUB).
 
 ## Configure credentials
 
@@ -221,6 +238,11 @@ plugins/webrobot/                The plugin
   README.md
   skills/<name>/SKILL.md         The 9 skills
 ```
+
+## Feedback
+
+Something does not work, or you miss a use case? [Open an issue](https://github.com/WebRobot-Ltd/claude-code-webrobot-skills/issues).
+If the plugin was useful to you, a star helps other people find it.
 
 ## License
 
