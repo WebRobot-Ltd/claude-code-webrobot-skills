@@ -44,24 +44,18 @@ Organizations, users, API keys, billing, connected cloud accounts and knowledge 
 
 BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the customer's side. Check or set the mode's run preferences with `byocStatus` / `byocSetRunPreferences` (`webrobot-setup`).
 
-## Pricing (self-serve, per month)
+## Pricing
 
-| Plan | Price | Highlights |
-|------|-------|-----------|
-| **Starter** (SaaS or BYOC) | €9 | The same platform as every plan: distributed Spark and the lightweight engine, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, a conversational agent for site and Telegram. Up to 5 VMs at a time. |
-| **Growth** (SaaS or BYOC) | €29 | Everything in Starter, up to 15 VMs at a time. |
-| **Pro** (SaaS or BYOC) | €99 | Everything in Growth, up to 50 VMs at a time, multi-agent teams, Python extensions and plugins. |
-| **Managed Kubernetes** (coming soon) | €35 per node | Not launched yet, waiting list open. On the customer's cloud: minimum 3 nodes. On WebRobot's cloud: plus the nodes at cost +30%. |
-| **BYOC Hard / dedicated cluster** | On request | No public price. |
+The plans differ in how many machines work at the same time and in the limits on agents, projects, pipelines, job runs and published apps; multi-agent teams, Python extensions and model training are in the higher plans only. Plans, limits and prices can change, so they are not written here. **When the user asks about prices, plans or limits, read the pricing page of the WebRobot site (linked from the home page below) and answer from what it says today; if you cannot read it, send the user there.** Never quote a price, a limit or a discount from memory.
 
-Prices exclude VAT; current prices and conditions are on the pricing page of the WebRobot site. SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
+Machines, storage and AI are never included in the plan's fee: SaaS pays them with prepaid credits (1 credit = €0.01), BYOC pays its own providers. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote SLAs or certifications.
 
 ### Accounts, credits and the €1 trial
 
 - **SaaS:** WebRobot provides the machines and the other resources; each run is paid from prepaid credits.
 - **BYOC, including the €1 trial:** runs use the cloud and AI accounts the customer connects in the console, and those providers bill the customer directly.
 
-**Credits instead of your own resources and keys.** BYOC and trial customers can buy credits, pay as you go, when they prefer not to use their own: WebRobot's machines then replace their Hetzner account, once an administrator turns that option on in the console. The AI model is the exception: on BYOC and on the trial, agents still use the customer's own model key. Credits are bought in the console. State the cost first and never start a paid run without a clear yes.
+**Credits instead of your own resources and keys.** BYOC and trial customers can buy credits, pay as you go, when they prefer not to use their own: WebRobot's machines then replace the ones in their own cloud account, once an administrator turns that option on in the console. The AI model is the exception: on BYOC and on the trial, agents still use the customer's own model key. Credits are bought in the console. State the cost first and never start a paid run without a clear yes.
 
 **The €1 trial** lasts up to 3 months and does not renew by itself. In return the customer reports every problem **as soon as they find it**, with **Report a problem** in the WebRobot console. When a run fails or a result looks wrong for a trial customer, remind them to report it and offer to write the report: what they did, what they expected, what happened. Never put access keys or personal data in it.
 
