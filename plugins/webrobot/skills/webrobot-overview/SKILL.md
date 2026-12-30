@@ -48,9 +48,9 @@ BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the cu
 
 | Plan | Price | Highlights |
 |------|-------|-----------|
-| **Starter** (SaaS or BYOC) | €9 | The same platform as every plan: distributed Spark and the lightweight engine, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, a conversational agent for site and Telegram. Up to 5 VMs at a time. |
+| **Starter** (SaaS or BYOC) | €9 | The same platform as every plan: distributed Spark and the lightweight engine, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, a conversational agent for site and Telegram. Up to 3 VMs at a time. |
 | **Growth** (SaaS or BYOC) | €29 | Everything in Starter, up to 15 VMs at a time. |
-| **Pro** (SaaS or BYOC) | €99 | Everything in Growth, up to 50 VMs at a time, multi-agent teams, Python extensions and plugins. |
+| **Pro** (SaaS or BYOC) | €99 | Everything in Growth, up to 60 VMs at a time, multi-agent teams, Python extensions and plugins. |
 | **Managed Kubernetes** (coming soon) | €35 per node | Not launched yet, waiting list open. On the customer's cloud: minimum 3 nodes. On WebRobot's cloud: plus the nodes at cost +30%. |
 | **BYOC Hard / dedicated cluster** | On request | No public price. |
 
