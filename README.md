@@ -161,8 +161,8 @@ claude mcp add --transport http webrobot https://mcp-pro.webrobot.eu/mcp \
 }
 ```
 
-Everything the key does is scoped to the key's organization and role. Pricing starts at
-€9/month — see [www.webrobot.eu/pricing](https://www.webrobot.eu/pricing).
+Everything the key does is scoped to the key's organization and role. Plans and
+prices: [www.webrobot.eu/pricing](https://www.webrobot.eu/pricing).
 
 ## Skills
 

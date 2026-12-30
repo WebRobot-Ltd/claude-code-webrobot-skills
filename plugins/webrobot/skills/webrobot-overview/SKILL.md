@@ -44,20 +44,13 @@ Organizations, users, API keys, billing, cloud-credential secrets and knowledge 
 
 BYOC is the cheapest way to run at scale; SaaS needs no infrastructure on the customer's side. Check or set the mode's run preferences with `byocStatus` / `byocSetRunPreferences` (`webrobot-setup`).
 
-## Pricing (self-serve, per month)
+## Pricing
 
-| Plan | Price | Highlights |
-|------|-------|-----------|
-| **Starter** (SaaS or BYOC) | €9 | Distributed Spark and the lightweight engine, single agents in the background / on schedule / on events, all studios, REST API, CLI and MCP, a conversational agent for site and Telegram. One VM at a time. Limits: 1 background agent, 2 projects, 3 pipelines, 100 job runs a month, 1 published app. |
-| **Growth** (SaaS or BYOC) | €29 | Everything in Starter, up to 4 VMs at a time. Limits: 5 background agents, 10 projects, 20 pipelines, 1,000 job runs a month, 3 published apps. |
-| **Pro** (SaaS or BYOC) | €99 | Everything in Growth, up to 15 VMs at a time, multi-agent teams, Python extensions and plugins. Python extensions. Limits: 20 background agents, 50 projects, 100 pipelines, 10,000 job runs a month, 10 published apps. |
-| **Business** (SaaS or BYOC) | €169 | Everything in Pro, up to 28 VMs at a time. On request for now: https://www.webrobot.eu/contact No limit on agents, projects, pipelines and job runs; 30 published apps. The only plan with training of your own models (fine-tuning); GPUs are paid separately. |
-| **Managed Kubernetes** (coming soon) | €35 per node | Not launched yet, waiting list open. On the customer's cloud: minimum 3 nodes. On WebRobot's cloud: plus the nodes at cost +30%. |
-| **BYOC Hard / dedicated cluster** | On request | No public price. |
+The plans differ in how many machines work at the same time and in the limits on agents, projects, pipelines, job runs and published apps; multi-agent teams, Python extensions and model training are in the higher plans only. Plans, limits and prices can change, so they are not written here. **When the user asks about prices, plans or limits, read the pricing page at https://www.webrobot.eu/pricing and answer from what it says today; if you cannot read it, send the user there.** Never quote a price, a limit or a discount from memory.
 
 When a plan limit is reached the API answers 403 `plan_limit_reached` with a message that names the plan to move to: tell the user, do not retry. What already exists keeps working; job runs restart on the first of the month. `/dashboard/plans` changes plan.
 
-Prices exclude VAT; current prices and conditions are at https://www.webrobot.eu/pricing. SaaS usage is billed as prepaid credits (1 credit = €0.01) on top of the base. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote other prices, SLAs or certifications.
+Machines, storage and AI are never included in the plan's fee: SaaS pays them with prepaid credits (1 credit = €0.01), BYOC pays its own providers. Every plan is self-service: support comes from the AI assistant in the console, and human help is a separate consultancy, not part of any plan. Registration is currently by invite. Do not quote SLAs or certifications.
 
 ### Accounts, credits and the €1 trial
 
