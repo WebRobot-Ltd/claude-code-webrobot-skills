@@ -92,15 +92,15 @@ Re-infer with the wizard only when the data shows the **selectors drifted**. Sep
 
 ## Execution engine
 
-By default a pipeline runs on the **Spark** engine (distributed, on Kubernetes): crawling, extraction, SQL, Python extensions, LLM and ML stages. Spark needs machines: the customer's Hetzner token or, where enabled, the customer's own computer. With neither, or by choice, an administrator can use WebRobot's machines paid with credits
+By default a pipeline runs on the **Spark** engine (distributed, on Kubernetes): crawling, extraction, SQL, Python extensions, LLM and ML stages. Spark needs machines: the customer's own cloud key (Hetzner, Scaleway, DigitalOcean, Google Cloud or AWS) or, where enabled, the customer's own computer. With neither, or by choice, an administrator can use WebRobot's machines paid with credits
 (`byocUseCreditMachines`, or the box in Cloud Credentials): off by default; say the cost and get a clear yes before turning it on.
 
 `executeJob` also takes `engine` for work that does not need a cluster. It runs on WebRobot's servers, so no machine is created and
-no Hetzner token is needed, but it is paid in credits by every plan, BYOC and trial included: 7 credits (€0.07) for each started hour of a run
+no cloud key is needed, but it is paid in credits by every plan, BYOC and trial included: 7 credits (€0.07) for each started hour of a run
 (`creditsPerStartedHour` in the answer). Tell the user before the first run. `402 credits_exhausted` = no credits left: they buy some in
 Billing, or start the job with Spark, which runs on their own machine:
 
-- `"analytics"`: data already collected or uploaded (`load_csv`, `load_parquet`, `load_json`, `sql_query`, `filter`, `dedup`, `python_row_transform`). The data must fit in memory. **Prefer it for small files**, and when a job is refused because the Hetzner token is missing.
+- `"analytics"`: data already collected or uploaded (`load_csv`, `load_parquet`, `load_json`, `sql_query`, `filter`, `dedup`, `python_row_transform`). The data must fit in memory. **Prefer it for small files**, and when a job is refused because the key for the machines is missing.
 - `"scrapy"`: collection only (`wget`, `visit`, `explore`, joins, `flatSelect`, `extract`).
 - `"hybrid"`: both in one run.
 

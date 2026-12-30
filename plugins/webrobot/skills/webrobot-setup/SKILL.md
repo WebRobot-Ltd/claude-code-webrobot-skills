@@ -30,7 +30,7 @@ Work runs on the customer's own accounts, and each provider bills the customer d
 
 | What | Needed for |
 |---|---|
-| Hetzner | The machines of pipelines and agents. Not needed for Spark jobs when the organization uses its own computer. |
+| A cloud for the machines | The machines of pipelines and agents, created in the customer's account and deleted after the run. One key is enough: Hetzner (cheapest, recommended), Scaleway, DigitalOcean, Google Cloud or AWS. Machines use only the keys of type `hetzner`, `scaleway_vm`, `digitalocean`, `gcp_vm` and `aws_vm`; keys saved as `aws` or `gcp` are for files and models and never start one. If several are saved, the one chosen in the organization's settings is used, else Hetzner. Not needed for Spark jobs when the organization uses its own computer. |
 | A model provider | Agents. Claude for the ready-made ones; Together AI, OpenAI or Groq for the ones built for their models. |
 | DataImpulse, or usage credits | The proxy, only for public pages that must be read from a given country. |
 
