@@ -112,4 +112,4 @@ If the plugin was useful to you, a star helps other people find it.
 
 [MIT](LICENSE).
 
-Maintained by [WebRobot Ltd](https://webrobot.eu) — support@webrobot.eu.
+Maintained by [WebRobot Ltd](https://www.webrobot.eu). Questions: support@webrobot.eu.
