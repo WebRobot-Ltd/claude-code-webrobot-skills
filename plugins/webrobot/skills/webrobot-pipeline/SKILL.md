@@ -24,7 +24,7 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 | Stage suggestions from an intent | `suggestStages_1` (`intent`) |
 | First YAML draft from a description | `generatePipeline_1` (`prompt`) — not saved |
 | Curated source catalog (fetch method, anti-bot posture, selector recipes) | `catalogSources` (`country`, `category`, `topic`, `limit`, `domain`) |
-| Test-run a pipeline YAML on a sample | `wizardValidate` (`yaml`) |
+| Test-run a pipeline YAML on a sample | `wizardValidate` (`yaml`, `browser`) |
 | Name picked fields | `wizardSuggestFieldNames_1` (`items`, `stage_name`) |
 | Live browser tab for the selector wizard | `cmfOpen_1` (`url`, `country`, `geo`), `cmfStep_1` (`session_id`, `actions`), `cmfStatus_1` / `cmfResume_1` / `cmfClose_1` (`sessionId`) |
 | Static snapshot of a page | `wizardProxy_1` (`url`, `strategy`) |
@@ -53,8 +53,28 @@ The plugin's MCP server (`webrobot`) is the authenticated WebRobot API. The tool
 - `wget` / `fetch` / `wgetExplore` / `wgetJoin`: static HTML, PDFs, documents. Cheap and fast: the default.
 - `resilientFetch` / `resilientExplore` / `resilientJoin`: plain HTTP first, the browser (Camoufox) only when that comes back blocked or empty (403/429, anti-bot challenge, JS-only shell). The default for a site the catalog marks `browser` or does not know.
 - `visit` / `visitExplore` / `visitJoin` / `visitPaginate`, or `fetch` with an `actions:` list: pages that must be driven (clicks, a search box, load-more) or that `resilientFetch` already showed to return an empty shell.
-- Exits: by default jobs leave through a rotating pool of residential addresses. `metadata: { geo: <ISO-2 country> }` picks the country, `proxy_mode: sticky_session` keeps one address for a session, `no_proxy: true` fetches from the platform's own address (fine for sites with no anti-bot).
+- Exits (proxy and country): set in the pipeline `metadata`, read the same way by `wizardValidate` and by the job. See "Proxy and country" below.
 - A captcha is never solved by the platform: the browser session parks it for a person (`listCaptchaNotifications_1`, `resolveCaptchaNotification_1`, `cmfAwaitResolution_1`).
+
+## Proxy and country
+
+```yaml
+metadata:
+  geo: it                        # exit country, ISO-2; leave it out for any country
+  # proxy_mode: sticky_session   # jobs only: keep one address for a session
+  # no_proxy: true               # proxy off
+pipeline:
+  - stage: visit
+    args: ["https://example.com"]
+```
+
+- **On by default.** Without `no_proxy`, pages leave through a residential proxy: the organization's own one when it is saved in Cloud Credentials (DataImpulse, Bright Data, Oxylabs, Smartproxy), otherwise WebRobot's, whose traffic is charged in credits.
+- **Off:** `no_proxy: true` (or `proxy_mode: off`). Costs no proxy traffic; right for sites without anti-bot. `geo` then has no effect.
+- **Country:** `geo` with the two-letter code (`it`, `de`, `us`, `gb`). Set it when the site shows other prices, languages or a block by country. Never pick a country to get around a restriction that applies to the user.
+- **No credits left and no proxy of its own:** `wizardValidate` opens the page without a proxy and says so.
+- **Read the step messages of `wizardValidate`:** "Page loaded: …" names the exit used and the country, e.g. `through our residential proxy (country it)`. If the country you asked for is missing there, it was not applied: fix the metadata before trusting the rows.
+- `wget` stages are read by `wizardValidate` with plain HTTP and no proxy, so their sample does not show the page of the `geo` country; check that with a `visit` or `fetch` sample.
+- **Where the page is opened** is a separate choice, `wizardValidate(yaml, browser=…)`: `auto` (default: the organization's own computer when one is connected in Local Computers and on, otherwise WebRobot's servers), `my_computer`, `servers`. The proxy applies in both places; with `no_proxy: true` on `my_computer` the site sees the address of that computer. If the answer says the browser on the computer is starting, call again after about 30 seconds.
 
 ## Compliance: what you may and may not design
 
@@ -522,7 +542,7 @@ The console's Pipeline Designer drives a server-side Camoufox tab, records actio
 | `wizardInferActions_1` (`url`, `intent`, `stage_name`) | `POST /tenant/wizard/infer-actions` | click/type/wait trace for an intent |
 | `wizardConsolidateSelectors_1`, `wizardRelaxSelectors_1`, `wizardSuggestFieldNames_1` | `POST /tenant/wizard/...` | harden / generalize selectors, name fields |
 | `wizardInferOddsStructure_1` | `POST /tenant/wizard/infer-odds-structure` | odds market structure for `oddsSelect` |
-| `wizardValidate` (`yaml`) | `POST /tenant/wizard/validate` | sample run of a pipeline → record count + rows |
+| `wizardValidate` (`yaml`, `browser`) | `POST /tenant/wizard/validate` | sample run of a pipeline → record count + rows |
 | `cmfAwaitResolution_1` (`sessionId`), `listCaptchaNotifications_1`, `resolveCaptchaNotification_1` (`id`) | `/tenant/wizard/cmf/...`, `/tenant/notifications/captcha` | a captcha parks the session until a person solves it |
 
 Treat `session_id` as opaque (it encodes the owning pod; round-trip it as returned). LLM steps use the caller org's own LLM credentials (`cloud_credentials`), not pod-wide keys. PTA segment inference ranks repeating-wrapper candidates algorithmically (majority tag, semantic class names, `data-testid` groups, forum post wrappers, comment-row patterns) and lets an LLM pick one.
