@@ -103,3 +103,5 @@ spec:
 - `llmGatewayDeployments` shows `model`, `ready` (false while loading, typically 3-10 min), `stopsAt`, `costPerHr` and the `gateway` base URL for clients.
 - `llmGatewayUsage` reports tokens, requests, latency and the serve pods' cost, to compare an own pod with per-token pricing.
 - `llmGatewayStop(execution_id)` stops it now.
+- **On the user's own computer**: `llmGatewayServe` with `provider: "local"` and only `model` (and `name`) runs the model on their NVIDIA card: no GPU cost, no `gpu` or `hours`, on until `llmGatewayStop`. It needs a connected computer with the **Local AI image** (KVM or Proxmox; not VirtualBox, VMware or Hyper-V), from Infrastructure > Local Computers. The other images run Spark and agents, which call models elsewhere. The first start downloads the model and can take half an hour. In preview.
+- `mode: "serverless"` (RunPod) keeps no GPU on while idle; the default `dedicated` is a pod until `hours`.
