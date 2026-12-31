@@ -92,7 +92,7 @@ Agent profiles may list only MCP servers on `*.webrobot.eu`.
 |---|---|
 | Define a fine-tuning and get its cost ceiling | `manifestValidate` / `manifestApply` with `kind: FineTuning` |
 | Start (after the user confirms the ceiling) / status / list / cancel | `fineTuningStart` (`id`), `fineTuningStatus` (`id`), `fineTuningList`, `fineTuningCancel` (`id`) |
-| Serve an open-weight model or adapter (ask first: hourly cost) | `llmGatewayServe` (`model`, `gpu`, `hours`, `adapter`, `name`) |
+| Serve an open-weight model or adapter (ask first: hourly cost) | `llmGatewayServe` (`model`, `gpu`, `hours`, `adapter`, `name`); `provider: "local"` for the user's own computer |
 | Served models / stop / usage | `llmGatewayDeployments`, `llmGatewayStop` (`execution_id`), `llmGatewayUsage` (`hours`) |
 
 ### Vertical apps (details: `webrobot-app-builder`)
