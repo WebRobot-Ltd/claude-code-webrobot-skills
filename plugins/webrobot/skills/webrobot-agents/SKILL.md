@@ -120,7 +120,7 @@ link with `getAgenticProfileLink` (`agentId`).
 ## Running
 
 1. Tell the user the budget and get their OK: runs cost credits.
-2. `agentRun` `{profileId, inputs: {goal: "...", dataset_id: 123}, maxBudgetUsd: 0.5, maxTurns?, projectId?}` →
+2. `agentRun` `{profileId, inputs: {goal: "...", dataset_id: 123}, maxBudgetUsd: 0.5, maxTurns?, projectId?, runOn?}` →
    execution id (`eid`). The run is asynchronous.
 3. Follow it:
 
@@ -134,11 +134,16 @@ link with `getAgenticProfileLink` (`agentId`).
 `result` is a JSON string `{"<node id>": {"<crew id>": "<text>"}}`, one entry per DAG node: parse it and read the
 terminal node(s). Poll `status` every 5-10 s; the first run can take a few minutes to start.
 
+`runOn` (BYOC plans and the BYOC trial) chooses where the run is executed: `auto` (default: the organization's own computer
+when one is connected in Local Computers, otherwise its own cloud), `my_computer` (only that computer; refused when it is
+off, busy or too small) or `cloud` (a temporary machine in the organization's own cloud account, also when a computer is
+connected; paid by the user there, so ask first). In a schedule, `my_computer` fails whenever the computer is off.
+
 ## Schedules (cron)
 
 Ask the user first: every scheduled run costs credits.
 
-`agentSchedule` `{name, cronExpr, profileId, inputs?, maxBudgetUsd?, enabled?}`:
+`agentSchedule` `{name, cronExpr, profileId, inputs?, maxBudgetUsd?, enabled?, runOn?}`:
 - `cronExpr` is standard 5-field cron in **UTC** (e.g. `"0 7 * * 1"` = Mondays 07:00).
 - Same `name` again updates the schedule; `enabled: false` removes it.
 - `deleteAgenticSchedule` `{name}` removes it. There is no list tool: keep the names.
