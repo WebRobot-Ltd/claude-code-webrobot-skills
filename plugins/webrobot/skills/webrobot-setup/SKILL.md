@@ -36,7 +36,7 @@ Tool names come from the API's operation ids. A `_1`/`_2` suffix marks a differe
 | Get a job | `getJob_1` (`projectId`, `jobId`), `getJobById` (`jobId`) |
 | Create a job (pipeline + optional input dataset) | `addJobToProject` (`projectId__path`, `name`, `agentId`, `inputDatasetId`) |
 | Update a job | `updateJob` (`projectId__path`, `jobId`, fields to change) |
-| **Run a job** | `executeJob` (`projectId`, `jobId`) → `executionId` |
+| **Run a job** | `executeJob` (`projectId`, `jobId`, `runOn?`) → `executionId` |
 | Wait for the end | `waitForExecution` (`projectId`, `jobId`, `executionId`, `timeoutSec` ≤ 45, `logTail`); repeat until `terminal: true`. On success it returns `taskId` and `outputDatasetId`. |
 | Status / logs | `getExecutionStatus_1`, `getExecutionLogs_1`, `getJobLogs` |
 | Stop | `stopJob` (all runs of a job), `cancelJobExecution` (one execution) |
@@ -78,7 +78,7 @@ Tool names come from the API's operation ids. A `_1`/`_2` suffix marks a differe
 | List / get profiles | `listProfiles`, `getProfile` (`id`), `profileVersions` (`id`) |
 | Create / update / delete | `agentProfileCreate` (`name`, `specYaml`, `description`, `enabled`), `agentProfileUpdate` (`id`, `specYaml`, …), `deleteProfile` (`id`, `force`) |
 | Propose a profile in the console's Agent Studio | `agentProfileDraftPut` (`profileSpec`, `context`, `note`); `agentProfileDraftGet`, `agentProfileDraftDelete` |
-| **Run a profile** (costs credits: state the budget first) | `agentRun` (`profileId`, `inputs`, `maxBudgetUsd`, `maxTurns`, `projectId`) → execution id |
+| **Run a profile** (costs credits: state the budget first) | `agentRun` (`profileId`, `inputs`, `maxBudgetUsd`, `maxTurns`, `projectId`, `runOn`) → execution id |
 | Run status / logs / cancel | `status` (`eid`), `executionLogs_1` (`eid`, `tail`), `cancel` (`eid`) |
 | Recent runs | `listExecutions` (`limit`) |
 | Schedule (ask first: each run costs credits) | `agentSchedule` (`name`, `cronExpr`, `profileId`, `inputs`, `maxBudgetUsd`, `enabled`); remove with `deleteAgenticSchedule` (`name`) |
@@ -136,7 +136,7 @@ A report row is the archive of an analysis; the analysis itself is an agent run 
 | Connected cloud accounts (names only) | `getAllCloudCredentials` (`provider`), `getCloudCredentialsByProvider` (`provider`) |
 | Dedicated clusters (read) | `getMyDedicatedCluster`, `listDedicatedClusters` (`status`, `license`), `getDedicatedCluster` (`id`), `listNodes` (`id`), `listNetworkNodes` (`id`) |
 
-With BYOC on, `executeJob` needs nothing extra: the run machines are created in the organization's cloud account and removed at the end; expect a few minutes of provisioning before the job starts.
+With BYOC on, `executeJob` needs nothing extra. When a computer of the organization is connected in Local Computers the run goes there, unless `runOn: "cloud"` is passed (`my_computer` = only there). Otherwise the run machines are created in the organization's cloud account and removed at the end; expect a few minutes of provisioning before the job starts.
 
 **Not available in this plugin:** API keys, organizations and users, billing and credits, connecting cloud accounts (done in the console only), knowledge/RAG indexes, external MCP servers and browser sessions are managed in the WebRobot console (https://www.webrobot.eu).
 
